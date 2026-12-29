@@ -1,0 +1,46 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Length 560 >>
+stream
+BT /F1 15 Tf 55 780 Td 22 TL
+(CEDAR LOGISTICS) Tj T*
+(STATEMENT FOR SERVICES RENDERED) Tj T*
+() Tj T*
+(This is invoice INV-6001, issued on 29 December 2026.) Tj T*
+(Supplier Cedar Logistics is registered as V-003.) Tj T*
+(Customer purchase order for this service: PO-1046.) Tj T*
+(All amounts expressed in INR.) Tj T*
+() Tj T*
+(Logistics services provided at INR 1000.00 before tax.) Tj T*
+(The applied tax is INR 180.00; discount is INR 0.00.) Tj T*
+(Please remit INR 1180.00 within 30 days.) Tj T*
+() Tj T*
+(Synthetic test document - no payment due) Tj T*
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000311 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+922
+%%EOF

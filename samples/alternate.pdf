@@ -1,0 +1,52 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Length 589 >>
+stream
+BT /F1 15 Tf 55 780 Td 22 TL
+(CEDAR LOGISTICS) Tj T*
+(SERVICE BILL) Tj T*
+() Tj T*
+(Bill No = INV-4002) Tj T*
+(Issued On: 29 Dec 2026) Tj T*
+(Supplier Code: V-003) Tj T*
+(Supplier Name: Cedar Logistics) Tj T*
+(Order Ref: PO-1046) Tj T*
+(Billing Currency: INR) Tj T*
+() Tj T*
+(ITEM | Freight handling | 2 | 2500.00 | 5000.00) Tj T*
+(ITEM | Warehouse services | 5 | 1000.00 | 5000.00) Tj T*
+() Tj T*
+(Taxable Value: 10000.00) Tj T*
+(GST Amount: 1800.00) Tj T*
+(Discount Amount: 100.00) Tj T*
+(Amount Payable: 11700.00) Tj T*
+() Tj T*
+(Synthetic test invoice - no actual payment due) Tj T*
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000311 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+951
+%%EOF
