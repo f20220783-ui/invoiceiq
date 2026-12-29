@@ -12,7 +12,7 @@ An invoice-to-decision prototype for Zamp's PS-1. It stores real PDF inputs and 
 
 - Run `python -m pip install -r requirements.txt` for general PDF text extraction. The built-in fallback is intentionally limited to simple text-layer PDFs, including the prepared inputs.
 - Install Tesseract OCR and add it to PATH for scanned PDF extraction. Docker image includes both PyMuPDF and Tesseract. On Windows, if Poppler's `pdftoppm` is on PATH, built-in Windows OCR can also read image-only documents without another Python dependency. This Windows fallback was verified on the supplied scanned fixture. OCR is imperfect; incomplete evidence routes to Review.
-- Optionally set `OPENAI_API_KEY` and `OPENAI_MODEL` in your own environment for model-assisted extraction of missing fields. No API key is included. The implementation requires exact source evidence and routes LLM-assisted fields to human confirmation. Never upload sensitive real financial documents into the shared demo; use synthetic fixtures only.
+- For optional model-assisted extraction, create a key in [Google AI Studio](https://aistudio.google.com/api-keys) on an eligible free-tier project without enabling paid billing. Set `GEMINI_API_KEY` in your environment; `GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`. Free-tier eligibility, quota and model availability can change. Existing OpenAI integration is still supported when explicitly configured via `OPENAI_API_KEY`; no paid provider is required for the demo. No API key is included. The implementation requires exact source evidence and routes LLM-assisted fields to human confirmation. Never upload sensitive real financial documents into the shared demo; use synthetic fixtures only.
 
 ## Test and demo order
 
@@ -46,12 +46,12 @@ Build a Docker container using `docker build -t invoiceiq .`; run `docker run --
 
 1. Create a private GitHub repository. Upload the **contents** of the InvoiceIQ folder (Dockerfile must be at the repository root), not the ZIP itself. Do not upload database files, logs, keys or .env files.
 2. In Render, create a Web Service and connect your GitHub repository. Choose Docker runtime and a suitable instance plan. Set Health Check Path to `/health`.
-3. Enable `DEMO_PASSWORD` with a unique password. Add `OPENAI_API_KEY` as a secret environment variable only, if available; `OPENAI_MODEL` is optional. Never commit the key. Use the API cost/budget controls provided by the API account.
+3. Enable `DEMO_PASSWORD` with a unique password. Add `GEMINI_API_KEY` as a secret environment variable only, if available; `GEMINI_MODEL` is optional. Never commit the key. Choose a free-tier project without billing enabled to avoid paid usage. The service still works without an AI key.
 4. Deploy. The Docker image installs general PDF and OCR support. Test the generated HTTPS URL from a different browser or device, including sample upload, history and review decisions. Share the demo password privately with the hiring coordinator if using an access-controlled demo.
 5. Render free instances can sleep and use ephemeral disks; use a persistent disk on a supported paid plan if stable history across restarts is needed. Otherwise explain that demo data resets after restarts. Rehearse the start-up before recording.
 
 ## Remaining work before submission
 
-- Test PyMuPDF/Tesseract path on Docker after deployment; Windows OCR tested locally. Validate actual OpenAI extraction if a key is provided. The local benchmark uses offline parsing/OCR, not actual API calls.
+- Test PyMuPDF/Tesseract path on Docker after deployment; Windows OCR tested locally. Validate actual Gemini extraction if a key is provided. The local benchmark uses offline parsing/OCR, not actual API calls.
 - Improve richer vendor-specific line-item extraction, document parsing, multi-currency policy, access controls and integrations before production use.
 - Deploy to a shareable host, verify the live URL from an independent client and record the 5-minute demo.
