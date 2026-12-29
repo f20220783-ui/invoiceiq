@@ -46,6 +46,9 @@ class PolicyTests(unittest.TestCase):
         with self.assertRaises(ValueError): engine.resolve(rid,'confirm_po','Test reviewer','Checked PO','PO-1044')
     def test_scan_does_not_auto_approve(self):
         r=self.run_case('scanned'); self.assertEqual(r['status'],'Review'); self.assertFalse(r['payload']['fields']['po_number'])
+    def test_explicit_missing_po_not_overwritten(self):
+        with patch.dict(os.environ,{'GEMINI_API_KEY':'test-only'}), patch.object(engine,'ai_extract') as ai:
+            r=self.run_case('ambiguous'); ai.assert_not_called(); self.assertFalse(r['payload']['fields']['po_number']); self.assertGreater(len(r['payload']['candidates']),1)
     def test_ai_evidence_requires_review(self):
         # Mock provider response: tests policy and reviewer flow, not live LLM quality.
         values=dict(zip(engine.FIELDS,['INV-6001','2026-12-29','V-003','Cedar Logistics','PO-1046','INR','1000.00','180.00','0.00','1180.00']))

@@ -50,8 +50,8 @@ Build a Docker container using `docker build -t invoiceiq .`; run `docker run --
 4. Deploy. The Docker image installs general PDF and OCR support. Test the generated HTTPS URL from a different browser or device, including sample upload, history and review decisions. Share the demo password privately with the hiring coordinator if using an access-controlled demo.
 5. Render free instances can sleep and use ephemeral disks; use a persistent disk on a supported paid plan if stable history across restarts is needed. Otherwise explain that demo data resets after restarts. Rehearse the start-up before recording.
 
-## Remaining work before submission
+## Verified deployment and remaining work
 
-- Test PyMuPDF/Tesseract path on Docker after deployment; Windows OCR tested locally. Validate actual Gemini extraction if a key is provided. The local benchmark uses offline parsing/OCR, not actual API calls.
+- [Live InvoiceIQ demo](https://invoiceiq-case-study.onrender.com/) is deployed on Render Free. HTTPS health check, PyMuPDF extraction, Tesseract OCR and Gemini-assisted extraction were observed on the hosted service. The unstructured synthetic invoice yielded 10/10 extracted fields with source excerpts and required human review. The offline benchmark is separate and does not measure actual API calls.
 - Improve richer vendor-specific line-item extraction, document parsing, multi-currency policy, access controls and integrations before production use.
-- Deploy to a shareable host, verify the live URL from an independent client and record the 5-minute demo.
+- Rehearse the five-minute demo on a fresh database, record it, and submit the live HTTPS URL with privately shared demo credentials. Free hosting can cold start and loses local data on restart.
