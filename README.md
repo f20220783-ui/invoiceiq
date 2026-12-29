@@ -1,0 +1,57 @@
+# InvoiceIQ — AP automation case study
+
+An invoice-to-decision prototype for Zamp's PS-1. It stores real PDF inputs and executes actual financial checks against a synthetic procurement registry. No payment is initiated. Not a production financial system.
+
+## Start in under a minute
+
+1. Install Python 3.11 or newer. Open a terminal in this directory.
+2. Run `python app.py` and visit **http://127.0.0.1:8765**.
+3. Choose **Process invoice** and upload a PDF or run a prepared example. The default SQLite database persists runs beside the source. To start a fresh rehearsal, use a new database path (`$env:INVOICEIQ_DB='rehearsal.db'` in PowerShell). Windows users can run `powershell -ExecutionPolicy Bypass -File start-local.ps1` to enter an optional API key securely for that session.
+
+### Recommended document and AI support
+
+- Run `python -m pip install -r requirements.txt` for general PDF text extraction. The built-in fallback is intentionally limited to simple text-layer PDFs, including the prepared inputs.
+- Install Tesseract OCR and add it to PATH for scanned PDF extraction. Docker image includes both PyMuPDF and Tesseract. On Windows, if Poppler's `pdftoppm` is on PATH, built-in Windows OCR can also read image-only documents without another Python dependency. This Windows fallback was verified on the supplied scanned fixture. OCR is imperfect; incomplete evidence routes to Review.
+- Optionally set `OPENAI_API_KEY` and `OPENAI_MODEL` in your own environment for model-assisted extraction of missing fields. No API key is included. The implementation requires exact source evidence and routes LLM-assisted fields to human confirmation. Never upload sensitive real financial documents into the shared demo; use synthetic fixtures only.
+
+## Test and demo order
+
+`python -m unittest -v test_engine.py` runs isolated policy tests; `python demo.py` regenerates the text-layer fixtures. The image-only fixture is included. `python benchmark.py` executes 36 synthetic benchmark cases, saves detailed results to `benchmark_results.json`, and feeds the Evaluation tab. Benchmark results are specific to the test dataset and offline mode; do not present them as production accuracy or LLM accuracy.
+
+| Input | Expected outcome |
+|---|---|
+| Standard invoice | Approved, INR 9,440.00 committed |
+| Resubmitted invoice | Rejected, same vendor/invoice key despite different PDF |
+| Maintenance instalment 1 | Approved INR 59,000.00 |
+| Maintenance instalment 2 | Approved INR 35,400.00; remaining INR 5,600.00 |
+| Excess instalment | Review; exceeds remaining balance by INR 6,200.00 |
+| Missing PO reference | Review; multiple candidates |
+| Incorrect invoice total | Review; arithmetic does not reconcile |
+| Alternate layout with itemization | Approved; line-item reconciliation and discount pass |
+| Line-item quantity discrepancy | Review; line item quantity × price doesn't reconcile |
+| Image-only scanned invoice | OCR / Review; no explicit PO reference |
+| Unstructured invoice (AI-assisted) | Review with supported AI fields if API key supplied; otherwise Review with missing fields |
+
+Use a fresh DB for each complete demonstration. Every sample is a real PDF processed by the same worker as an uploaded document. Reviewer confirmation of missing PO references or AI evidence is an explicit recorded action, not a blind override: unresolved controls block approval, and the worker rechecks approval and PO balance inside a transaction before committing. Rejecting an exception requires a reason. Decision JSON and original PDF are available from the run detail.
+
+## Design choices
+
+SQLite stores purchase orders, vendors, source documents, run records and event evidence. Amounts are stored in integer paise. An immediate SQLite transaction serializes the duplicate check, remaining balance check and approval commitment, avoiding double approval in concurrent runs. The web interface polls actual persisted events; it does not simulate execution. PO approval requires exact reference, approved vendor name/ID, matching currency, valid date, arithmetic, and remaining authorized amount. Missing references and unmatched vendor details remain exceptions. Zero overbilling tolerance is an explicit demo assumption. Partial instalments are allowed. No automatic payments or production audit-compliance claims.
+
+## Deployment
+
+Build a Docker container using `docker build -t invoiceiq .`; run `docker run --rm -p 8765:8765 -v invoiceiq-data:/data invoiceiq`. Visit http://127.0.0.1:8765. A Docker-capable host can deploy the repository using its Dockerfile; configure HTTP port 8765 (or the host's PORT), persistent storage at /data, and optional secret environment variables. `DEMO_PASSWORD` enables the demo's HTTP Basic authentication (username `demo`) and `/health` stays available for health checks. Use HTTPS on the host. This prototype is single-user demo software and does not have individual user-level roles, malware scanning or production email integrations. Do not use real invoices.
+
+### Render deployment via GitHub (recommended)
+
+1. Create a private GitHub repository. Upload the **contents** of the InvoiceIQ folder (Dockerfile must be at the repository root), not the ZIP itself. Do not upload database files, logs, keys or .env files.
+2. In Render, create a Web Service and connect your GitHub repository. Choose Docker runtime and a suitable instance plan. Set Health Check Path to `/health`.
+3. Enable `DEMO_PASSWORD` with a unique password. Add `OPENAI_API_KEY` as a secret environment variable only, if available; `OPENAI_MODEL` is optional. Never commit the key. Use the API cost/budget controls provided by the API account.
+4. Deploy. The Docker image installs general PDF and OCR support. Test the generated HTTPS URL from a different browser or device, including sample upload, history and review decisions. Share the demo password privately with the hiring coordinator if using an access-controlled demo.
+5. Render free instances can sleep and use ephemeral disks; use a persistent disk on a supported paid plan if stable history across restarts is needed. Otherwise explain that demo data resets after restarts. Rehearse the start-up before recording.
+
+## Remaining work before submission
+
+- Test PyMuPDF/Tesseract path on Docker after deployment; Windows OCR tested locally. Validate actual OpenAI extraction if a key is provided. The local benchmark uses offline parsing/OCR, not actual API calls.
+- Improve richer vendor-specific line-item extraction, document parsing, multi-currency policy, access controls and integrations before production use.
+- Deploy to a shareable host, verify the live URL from an independent client and record the 5-minute demo.
