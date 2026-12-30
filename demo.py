@@ -15,6 +15,8 @@ CASES={
  'receipt-ok': ('Receipt match - 4 components','Meridian Equipment','V-005','PO-5100','INV-5101','4000.00','720.00','4720.00'),
  'receipt-excess': ('Receipt mismatch - excess quantity','Meridian Equipment','V-005','PO-5100','INV-5102','9000.00','1620.00','10620.00'),
  'receipt-price': ('Receipt mismatch - unit price','Meridian Equipment','V-005','PO-5100','INV-5103','2200.00','396.00','2596.00'),
+ 'near-base': ('Near-duplicate baseline','Cedar Logistics','V-003','PO-1046','INV-FZ101','2000.00','360.00','2360.00'),
+ 'near-variant': ('Near-duplicate altered identifier and amount','Cedar Logistics','V-003','PO-1046','INV-FZ10I','2020.00','363.60','2383.60'),
  'ai-layout': ('Unstructured invoice (AI-assisted)','Cedar Logistics','V-003','PO-1046','INV-6001','1000.00','180.00','1180.00'),
 }
 

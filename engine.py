@@ -30,6 +30,7 @@ def init():
         ''')
         c.executemany('INSERT OR IGNORE INTO vendors VALUES(?,?,?)',VENDORS); c.executemany('INSERT OR IGNORE INTO pos VALUES(?,?,?,?,?)',POS)
         c.execute('INSERT OR IGNORE INTO receipt_lines VALUES(?,?,?,?,?,?)',('PO-5100','Equipment component',10,8,100000,'GRN-5100-A'))
+        import controls; controls.init(c)
 
 def create_run(filename, data):
     with connect() as c:
@@ -169,6 +170,8 @@ def three_way(c, po_id, items):
 
 def run(rid, workflow=False, corrections=None, revision_of=None):
     start=time.perf_counter()
+    import controls
+    ai_attempts=[]; ai_retryable=False
     try:
         with connect() as c: row=c.execute('SELECT * FROM runs WHERE id=?',(rid,)).fetchone()
         data=row['source']; event(rid,'Document ingestion','Passed',f'{len(data):,} bytes; SHA-256 fingerprint recorded')
@@ -176,13 +179,17 @@ def run(rid, workflow=False, corrections=None, revision_of=None):
         f,ev=parse(text); items=parse_items(text); ai_used=False; notes=[]
         if ai_provider() and any(not f[k] and k not in ev for k in FIELDS if k!='discount'):
             try:
-                ai=ai_extract(text)
+                ai=controls.retry_ai(lambda:ai_extract(text),ai_attempts)
                 if ai:
                     for k,v in ai[0].items():
                         if not f[k] and k not in ev: f[k]=v; ev[k]=ai[1][k]; ai_used=True
                 if not ai_used: notes.append(f'{ai_provider()} returned no additional fields with verifiable source evidence.')
-            except urllib.error.HTTPError as exc: notes.append(f'{ai_provider()} request failed (HTTP {exc.code}); deterministic extraction retained.')
-            except Exception as exc: notes.append(f'{ai_provider()} extraction unavailable ({type(exc).__name__}); deterministic extraction retained.')
+            except urllib.error.HTTPError as exc: ai_retryable=controls.transient(exc); notes.append(f'{ai_provider()} request failed (HTTP {exc.code}); deterministic extraction retained.')
+            except Exception as exc: ai_retryable=controls.transient(exc); notes.append(f'{ai_provider()} extraction unavailable ({type(exc).__name__}); deterministic extraction retained.')
+        if ai_attempts:
+            for a in ai_attempts:
+                event(rid,'AI extraction attempt','Passed' if a['outcome']=='Success' else 'Review',f"Attempt {a['attempt']}: {a['outcome']} ({a.get('code','OK')}); {a['elapsed_ms']} ms")
+            if ai_retryable: notes.append('Transient AI retries exhausted; deterministic extraction retained; manual retry is available for review runs.')
         if corrections:
             for key,value in corrections.items():
                 f[key]=value or None
@@ -217,6 +224,8 @@ def run(rid, workflow=False, corrections=None, revision_of=None):
         event(rid,'Vendor verification','Passed' if vendor_ok else 'Review',event_detail)
         with connect() as c:
             c.execute('BEGIN IMMEDIATE')
+            pol=controls.policy(c) if workflow else controls.DEFAULT
+            if workflow and pol['require_itemization']: check('Policy itemization',bool(items),'Itemized invoice lines required by active policy' if not items else 'Required line items present')
             vendor=c.execute('SELECT * FROM vendors WHERE id=?',(f['vendor_id'],)).fetchone()
             if not (vendor and vendor['status']=='Approved' and f['vendor_name'] and vendor['name'].casefold()==f['vendor_name'].casefold()) and vendor_ok:
                 check('Vendor registry recheck',False,'Vendor state changed during validation')
@@ -241,6 +250,8 @@ def run(rid, workflow=False, corrections=None, revision_of=None):
             c.execute('INSERT INTO events(run_id,stage,status,detail) VALUES(?,?,?,?)',(rid,'PO matching','Passed' if po else 'Review',po['id'] if po else f'{len(candidates)} candidates; no confirmed match'))
             duplicate=c.execute("SELECT id FROM runs WHERE id!=? AND status='Approved' AND (digest=? OR (vendor_id=? AND invoice_number=? COLLATE NOCASE)) LIMIT 1",(rid,row['digest'],f['vendor_id'],f['invoice_number'])).fetchone()
             checks.append({'name':'Duplicate detection','status':'Rejected' if duplicate else 'Passed','detail':f'Previously approved run #{duplicate[0]}' if duplicate else 'No matching approved invoice fingerprint or vendor/invoice key'})
+            fuzzy=controls.fuzzy(c,rid,f,total,po['id'] if po else None,pol) if workflow and not duplicate else []
+            if workflow and not duplicate: check('Near-duplicate detection',not fuzzy,'Potential duplicate: '+', '.join('#'+str(x['id']) for x in fuzzy) if fuzzy else 'No similar approved invoice found within configured matching limits')
             balance=None; receipt=None
             if po:
                 used=c.execute("SELECT COALESCE(SUM(total),0) FROM runs WHERE po_number=? AND status='Approved'",(po['id'],)).fetchone()[0]; remaining=po['amount']-used
@@ -252,9 +263,10 @@ def run(rid, workflow=False, corrections=None, revision_of=None):
             elif issues: status='Review'; reason='; '.join(issues)
             else: status='Approved'; reason='All required checks passed. Invoice amount committed to matching PO; no payment initiated.'
             payload={'fields':f,'evidence':ev,'items':items,'checks':checks,'reason':reason,'method':method,'notes':notes,'candidates':candidates,'balance':balance,'three_way':receipt,'source_text':text[:16000],'elapsed_ms':round((time.perf_counter()-start)*1000,2),'policy':'Exact PO or reviewer-confirmed candidate required; zero overbilling tolerance; duplicates checked against approved invoices; no automatic payment.'}
+            if workflow: payload.update(policy_config=pol,fuzzy_candidates=fuzzy,ai_attempts=ai_attempts,ai_retryable=ai_retryable)
             if workflow and status=='Approved':
                 import workflow as flow
-                steps=flow.route(total,bool(corrections))
+                steps=flow.route(total,bool(corrections),pol)
                 if steps:
                     status='Review'; reason='Awaiting '+steps[0]+' approval; all financial controls passed; no commitment yet.'
                     payload['workflow']={'required':steps,'approvals':[],'state':reason}
@@ -266,8 +278,8 @@ def run(rid, workflow=False, corrections=None, revision_of=None):
             c.execute('UPDATE runs SET status=?,stage=?,payload=?,invoice_number=?,vendor_id=?,po_number=?,total=? WHERE id=?',(status,'Decision',json.dumps(payload),f['invoice_number'],f['vendor_id'],po['id'] if po else None,total,rid))
     except Exception as e:
         with connect() as c:
-            c.execute('UPDATE runs SET status=?,stage=?,payload=? WHERE id=?',('Error','Processing failed',json.dumps({'reason':str(e)}),rid))
-        event(rid,'Processing failed','Error',str(e))
+            c.execute('UPDATE runs SET status=?,stage=?,payload=? WHERE id=?',('Error','Processing failed',json.dumps({'reason':'Processing could not complete ('+type(e).__name__+'); retry the original PDF.','recoverable':True,'ai_attempts':ai_attempts}),rid))
+        event(rid,'Processing failed','Error',type(e).__name__+'; original document retained')
 
 def get_run(rid):
     with connect() as c:
@@ -284,40 +296,54 @@ def dashboard():
 def resolve(rid, action, reviewer, note, selected_po=None, workflow=False):
     reviewer=(reviewer or '').strip(); note=(note or '').strip()
     if not reviewer or not note or len(reviewer)>100 or len(note)>1000: raise ValueError('A reviewer name and a meaningful reason are required')
-    if action not in ('confirm_po','confirm_ai','reject'): raise ValueError('Unsupported review action')
+    if action not in ('confirm_po','confirm_ai','confirm_fuzzy','reject'): raise ValueError('Unsupported review action')
     with connect() as c:
         c.execute('BEGIN IMMEDIATE'); r=c.execute('SELECT * FROM runs WHERE id=?',(rid,)).fetchone()
         if not r or r['status']!='Review': raise ValueError('Only pending review runs can be resolved')
         p=json.loads(r['payload']); f=p['fields']; before=p['reason'];
         if p.get('workflow',{}).get('required'): raise ValueError('Use the staged approval workspace')
         status='Rejected'; reason='Rejected by reviewer: '+note
-        if action in ('confirm_po','confirm_ai'):
-            allowed='PO reference' if action=='confirm_po' else 'AI-derived fields'
+        if action in ('confirm_po','confirm_ai','confirm_fuzzy'):
+            import controls
+            pol=p.get('policy_config',controls.DEFAULT)
+            allowed={'confirm_po':'PO reference','confirm_ai':'AI-derived fields','confirm_fuzzy':'Near-duplicate detection'}[action]
+            if action=='confirm_po' and pol.get('strict_po_reference'): raise ValueError('Policy requires explicit PO reference; correct and reprocess')
+            if action=='confirm_fuzzy' and not workflow: raise ValueError('Near duplicate clearance requires staged approval')
             unresolved=[x['name'] for x in p['checks'] if x['status']!='Passed' and x['name']!=allowed]
             if unresolved: raise ValueError('Other controls still require correction: '+', '.join(unresolved))
             if action=='confirm_po':
                 if selected_po not in {x['id'] for x in p['candidates']}: raise ValueError('Choose a listed candidate purchase order')
-            else:
+            elif action=='confirm_ai':
                 if not any(x['name']=='AI-derived fields' and x['status']=='Review' for x in p['checks']): raise ValueError('No AI-derived evidence is awaiting verification')
+                selected_po=r['po_number']
+            else:
+                if not p.get('fuzzy_candidates'): raise ValueError('No near-duplicate candidates awaiting review')
                 selected_po=r['po_number']
             po=c.execute('SELECT * FROM pos WHERE id=?',(selected_po,)).fetchone()
             vendor=c.execute('SELECT * FROM vendors WHERE id=?',(r['vendor_id'],)).fetchone()
             if not po or not vendor or vendor['status']!='Approved' or vendor['name'].casefold()!=str(f['vendor_name']).casefold() or po['vendor_id']!=r['vendor_id'] or po['currency']!=f['currency']: raise ValueError('Vendor/PO state changed; rerun the invoice')
             duplicate=c.execute("SELECT id FROM runs WHERE id!=? AND status='Approved' AND (digest=? OR (vendor_id=? AND invoice_number=? COLLATE NOCASE)) LIMIT 1",(rid,r['digest'],r['vendor_id'],r['invoice_number'])).fetchone()
             if duplicate: raise ValueError('Duplicate of approved run #'+str(duplicate[0]))
+            if workflow:
+                matches=controls.fuzzy(c,rid,f,r['total'],selected_po,pol)
+                if action=='confirm_fuzzy':
+                    ids={x['id'] for x in p['fuzzy_candidates']}
+                    if any(x['id'] not in ids for x in matches): raise ValueError('New near-duplicate candidates detected; reject or reprocess with fresh evidence')
+                    p['fuzzy_acknowledged']=[x['id'] for x in matches]
+                elif matches: raise ValueError('Near-duplicate check requires investigation; correct or reprocess')
             used=c.execute("SELECT COALESCE(SUM(total),0) FROM runs WHERE po_number=? AND status='Approved'",(selected_po,)).fetchone()[0]; balance=po['amount']-used
             if r['total'] is None or r['total']<=0 or r['total']>balance: raise ValueError('Current PO balance is insufficient; no commitment made')
             receipt=three_way(c,selected_po,p.get('items',[]))
             if receipt and receipt['status']!='Passed': raise ValueError('Receipt controls failed: '+'; '.join(receipt['issues']))
             if receipt: p['three_way']=receipt
             for check in p['checks']:
-                if check['name']==allowed: check.update(status='Passed',detail='Reviewer confirmed '+(selected_po if action=='confirm_po' else 'AI-derived fields against source document evidence'))
+                if check['name']==allowed: check.update(status='Passed',detail='Reviewer confirmed '+(selected_po if action=='confirm_po' else 'distinct invoice after comparison with potential duplicates' if action=='confirm_fuzzy' else 'AI-derived fields against source document evidence'))
             p['checks'].append({'name':'PO remaining balance (review)','status':'Passed','detail':f'{balance/100:,.2f} available before commitment'})
-            p['balance']={'authorized':po['amount'],'previous':used,'remaining_before':balance,'invoice':r['total'],'remaining_after':balance-r['total']}; status='Approved'; reason='Reviewer confirmed '+('PO '+selected_po if action=='confirm_po' else 'AI extraction evidence')+'; refreshed financial controls passed. No payment initiated.'
+            p['balance']={'authorized':po['amount'],'previous':used,'remaining_before':balance,'invoice':r['total'],'remaining_after':balance-r['total']}; status='Approved'; reason='Reviewer confirmed '+('PO '+selected_po if action=='confirm_po' else 'distinct invoice evidence' if action=='confirm_fuzzy' else 'AI extraction evidence')+'; refreshed financial controls passed. No payment initiated.'
         if workflow:
             import workflow as flow
             if status=='Approved':
-                steps=flow.route(r['total'],True); status='Review'; reason='Evidence confirmed; awaiting '+steps[0]+' approval; no commitment yet.'
+                steps=flow.route(r['total'],True,p.get('policy_config')); status='Review'; reason='Evidence confirmed; awaiting '+steps[0]+' approval; no commitment yet.'
                 p['workflow']={'required':steps,'approvals':[],'state':reason}
             flow.audit(c,rid,'analyst',action,note,{'reason':before},{'status':status,'reason':reason})
         p['review']={'reviewer':reviewer,'note':note,'action':action,'previous_reason':before,'timestamp':datetime.now(timezone.utc).isoformat(),'selected_po':selected_po if action in ('confirm_po','confirm_ai') else None}; p['reason']=reason

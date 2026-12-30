@@ -3,7 +3,7 @@ import json, os, threading, base64, hmac, re, urllib.request
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlparse, unquote
-import engine, demo, advanced, workflow
+import engine, demo, advanced, workflow, controls
 
 ROOT=Path(__file__).parent
 MAX=10*1024*1024
@@ -69,6 +69,7 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/health': return self.send({'status':'ok'})
         if not self.authorized(): return
         if p=='/': return self.send((ROOT/'index.html').read_bytes(),mime='text/html; charset=utf-8')
+        if p=='/api/policy': return self.send(controls.policy())
         if p=='/api/dashboard': return self.send(engine.dashboard())
         if p=='/api/intelligence': return self.send(intelligence())
         if p=='/api/workflow': return self.send(workflow.snapshot(workflow.role_for(self.headers)))
@@ -86,11 +87,13 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 parts=p.split('/'); rid=int(parts[3]); row=engine.get_run(rid)
                 if not row: return self.send({'error':'Not found'},404)
+                if len(parts)==5 and parts[4]=='evidence': return self.send(controls.evidence(rid))
+                if len(parts)==7 and parts[4]=='evidence': return self.send(controls.evidence_png(rid,parts[5],int(parts[6])),mime='image/png')
                 if len(parts)==5 and parts[4]=='pdf':
                     with engine.connect() as c: data=c.execute('SELECT source FROM runs WHERE id=?',(rid,)).fetchone()[0]
                     return self.send(data,mime='application/pdf')
                 return self.send(row)
-            except (ValueError,IndexError): return self.send({'error':'Invalid ID'},400)
+            except (ValueError,IndexError,RuntimeError,ImportError) as e: return self.send({'error':'Document evidence unavailable or invalid request'},400)
         return self.send({'error':'Not found'},404)
     def do_POST(self):
         p=urlparse(self.path).path
@@ -108,7 +111,16 @@ class Handler(BaseHTTPRequestHandler):
                     data=json.dumps({'role':obj['role']}).encode()
                     self.send_response(200);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(data)))
                     self.send_header('Set-Cookie','iq_role='+token+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800'+('; Secure' if self.headers.get('X-Forwarded-Proto')=='https' else ''));self.end_headers();self.wfile.write(data);return
-                fn={'approve':workflow.signoff,'correct':workflow.correct,'ready':workflow.mark_ready,'registry':workflow.registry}.get(action)
+                if action=='retry':
+                    workflow.require(role,'intake')
+                    if not WORKERS.acquire(blocking=False): return self.send({'error':'Processing capacity reached; try again'},429)
+                    try: rid=controls.prepare_retry(role,obj)
+                    except Exception: WORKERS.release();raise
+                    def retry_worker():
+                        try: engine.run(rid,workflow=True)
+                        finally: WORKERS.release()
+                    threading.Thread(target=retry_worker,daemon=True).start();return self.send({'id':rid},202)
+                fn={'policy':controls.save_policy,'approve':workflow.signoff,'correct':workflow.correct,'ready':workflow.mark_ready,'registry':workflow.registry}.get(action)
                 if not fn: return self.send({'error':'Unknown action'},404)
                 return self.send(fn(role,obj))
             except PermissionError as e: return self.send({'error':str(e)},403)
@@ -168,4 +180,4 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(401); self.send_header('WWW-Authenticate','Basic realm="InvoiceIQ demo"'); self.send_header('Content-Length','0'); self.end_headers(); return False
 
 if __name__=='__main__':
-    engine.init(); workflow.init(); port=int(os.getenv('PORT','8765')); host=os.getenv('HOST','127.0.0.1'); print(f'InvoiceIQ running at http://{host}:{port}',flush=True); ThreadingHTTPServer((host,port),Handler).serve_forever()
+    engine.init(); workflow.init(); controls.recover_interrupted(); port=int(os.getenv('PORT','8765')); host=os.getenv('HOST','127.0.0.1'); print(f'InvoiceIQ running at http://{host}:{port}',flush=True); ThreadingHTTPServer((host,port),Handler).serve_forever()

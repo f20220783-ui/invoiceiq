@@ -4,7 +4,7 @@ from datetime import datetime, timezone, timedelta
 from http.cookies import SimpleCookie
 import engine
 ROLES=('analyst','manager','auditor','admin')
-PERMISSIONS={'analyst':{'intake','correct','review','analyst_signoff'},'manager':{'manager_signoff','readiness'},'auditor':set(),'admin':{'registry','readiness'}}
+PERMISSIONS={'analyst':{'intake','correct','review','analyst_signoff'},'manager':{'manager_signoff','readiness'},'auditor':set(),'admin':{'registry','readiness','policy'}}
 SECRET=secrets.token_bytes(32)
 def secure_mode(): return any(os.getenv('INVOICEIQ_ROLE_'+r.upper()) for r in ROLES)
 def session(role,code):
@@ -34,8 +34,10 @@ def note_for(obj):
     n=obj.get('note','')
     if not isinstance(n,str) or not 3<=len(n.strip())<=1000: raise ValueError('Enter a reason (3-1000 characters)')
     return n.strip()
-def route(total,corrected=False):
-    return (['analyst','manager'] if total>=5000000 else ['manager']) if corrected or total>=2500000 else []
+def route(total,corrected=False,policy=None):
+    from controls import DEFAULT
+    pol=policy or DEFAULT
+    return (['analyst','manager'] if total>=pol['dual_paise'] else ['manager']) if corrected or total>=pol['manager_paise'] else []
 def append_event(c,rid,stage,status,detail):
     c.execute('INSERT INTO events(run_id,stage,status,detail) VALUES(?,?,?,?)',(rid,stage,status,detail))
 def signoff(role,obj):
@@ -58,6 +60,9 @@ def signoff(role,obj):
                 if not po or not v or v['status']!='Approved' or v['name'].casefold()!=str(f['vendor_name']).casefold() or po['vendor_id']!=r['vendor_id'] or po['currency']!=f['currency']: raise ValueError('Vendor or PO changed; route invoice for correction')
                 dup=c.execute("SELECT id FROM runs WHERE id!=? AND status='Approved' AND (digest=? OR (vendor_id=? AND invoice_number=? COLLATE NOCASE))",(rid,r['digest'],r['vendor_id'],r['invoice_number'])).fetchone()
                 if dup: raise ValueError('Duplicate already approved; reject this invoice')
+                import controls
+                matches=controls.fuzzy(c,rid,f,r['total'],r['po_number'],p.get('policy_config',controls.DEFAULT))
+                if any(x['id'] not in p.get('fuzzy_acknowledged',[]) for x in matches):raise ValueError('A new potential duplicate appeared; approval blocked. Reject and reprocess for review.')
                 used=c.execute("SELECT COALESCE(SUM(total),0) FROM runs WHERE po_number=? AND status='Approved'",(r['po_number'],)).fetchone()[0]; remaining=po['amount']-used
                 if not r['total'] or r['total']>remaining: raise ValueError('PO balance changed; approval blocked')
                 receipt=engine.three_way(c,r['po_number'],p.get('items',[]))
@@ -138,7 +143,8 @@ def snapshot(role):
         except (ValueError,TypeError): age=0
         try: due=(datetime.strptime(p['fields']['invoice_date'],'%Y-%m-%d').date()+timedelta(days=30)); overdue=(now.date()-due).days
         except (KeyError,TypeError,ValueError): due=None; overdue=None
-        d.update(next_role=nxt,approvals=ap,required=steps,reason=p.get('reason','Processing'),age_hours=age,sla_breach=d['status']=='Review' and age>=24,due_date=str(due) if due else None,days_overdue=max(0,overdue) if overdue is not None else None,ready=ready.get(d['id']),revision_of=rev.get(d['id']),fields=p.get('fields',{}))
+        d.update(next_role=nxt,approvals=ap,required=steps,reason=p.get('reason','Processing'),age_hours=age,sla_breach=d['status']=='Review' and age>=24,due_date=str(due) if due else None,days_overdue=max(0,overdue) if overdue is not None else None,ready=ready.get(d['id']),revision_of=rev.get(d['id']),fields=p.get('fields',{}),policy_version=p.get('policy_config',{}).get('version'),retryable=(d['status']=='Error' or (d['status']=='Review' and p.get('ai_retryable') and not nxt)))
         runs.append(d)
+    import controls
     reg=engine.dashboard()
-    return {'role':role,'permissions':sorted(PERMISSIONS[role]),'demo_roles':not secure_mode(),'runs':runs,'audit':events,'vendors':reg['vendors'],'pos':reg['pos'],'sla_hours':24,'payment_terms_days':30}
+    return {'role':role,'permissions':sorted(PERMISSIONS[role]),'demo_roles':not secure_mode(),'runs':runs,'audit':events,'vendors':reg['vendors'],'pos':reg['pos'],'sla_hours':24,'payment_terms_days':30,'policy':controls.policy()}
