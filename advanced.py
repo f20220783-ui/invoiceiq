@@ -25,7 +25,7 @@ def analytics():
     over=[r for r in runs if r not in duplicate and r['currency']=='INR' and r['balance'] and r['balance'].get('remaining_after') is not None and r['balance']['remaining_after']<0]
     durations=[r['elapsed_ms'] for r in completed if isinstance(r['elapsed_ms'],(int,float)) and math.isfinite(r['elapsed_ms'])]
     def inr(records): return sum(r['total'] or 0 for r in records if r['currency']=='INR')
-    impact={'runs':len(runs),'completed':len(completed),'approved':len(approved),'auto_approved':sum(r['stage']!='Reviewer decision' for r in approved),
+    impact={'runs':len(runs),'completed':len(completed),'approved':len(approved),'auto_approved':sum(r['stage'] not in ('Reviewer decision','Workflow approval') for r in approved),
         'duplicates':len(duplicate),'duplicate_flagged_value':inr(duplicate),'overbilling_runs':len(over),
         'overbilling_excess':sum(-r['balance']['remaining_after'] for r in over),'approved_value':inr(approved),
         'review':sum(r['status']=='Review' for r in runs),'median_ms':statistics.median(durations) if durations else None,

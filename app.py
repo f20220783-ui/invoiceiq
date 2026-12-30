@@ -3,7 +3,7 @@ import json, os, threading, base64, hmac, re, urllib.request
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlparse, unquote
-import engine, demo, advanced
+import engine, demo, advanced, workflow
 
 ROOT=Path(__file__).parent
 MAX=10*1024*1024
@@ -71,6 +71,7 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/': return self.send((ROOT/'index.html').read_bytes(),mime='text/html; charset=utf-8')
         if p=='/api/dashboard': return self.send(engine.dashboard())
         if p=='/api/intelligence': return self.send(intelligence())
+        if p=='/api/workflow': return self.send(workflow.snapshot(workflow.role_for(self.headers)))
         if p=='/api/advanced': return self.send(advanced.analytics())
         if p=='/api/report/pdf': return self.send(advanced.report_pdf(),mime='application/pdf')
         if p=='/api/report/csv': return self.send(advanced.report_csv(),mime='text/csv; charset=utf-8')
@@ -94,6 +95,24 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         p=urlparse(self.path).path
         if not self.authorized(): return
+        role=workflow.role_for(self.headers)
+        if p.startswith('/api/workflow/'):
+            try:
+                n=int(self.headers.get('Content-Length',0))
+                if not 0<n<=20000: raise ValueError('Invalid request size')
+                obj=json.loads(self.rfile.read(n))
+                if not isinstance(obj,dict): raise ValueError('Expected object')
+                action=p.rsplit('/',1)[-1]
+                if action=='role':
+                    token=workflow.session(obj.get('role'),obj.get('code'))
+                    data=json.dumps({'role':obj['role']}).encode()
+                    self.send_response(200);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(data)))
+                    self.send_header('Set-Cookie','iq_role='+token+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800'+('; Secure' if self.headers.get('X-Forwarded-Proto')=='https' else ''));self.end_headers();self.wfile.write(data);return
+                fn={'approve':workflow.signoff,'correct':workflow.correct,'ready':workflow.mark_ready,'registry':workflow.registry}.get(action)
+                if not fn: return self.send({'error':'Unknown action'},404)
+                return self.send(fn(role,obj))
+            except PermissionError as e: return self.send({'error':str(e)},403)
+            except (ValueError,TypeError,KeyError,AttributeError) as e: return self.send({'error':str(e)},400)
         if p=='/api/simulate':
             try:
                 n=int(self.headers.get('Content-Length',0))
@@ -112,10 +131,15 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError,TypeError,AttributeError) as e: return self.send({'error':str(e)},400)
         if p.startswith('/api/review/'):
             try:
+                workflow.require(role,'review')
                 rid=int(p.split('/')[-1]); n=int(self.headers.get('Content-Length',0))
                 if n<=0 or n>10000: raise ValueError('Invalid review payload length')
-                obj=json.loads(self.rfile.read(n)); r=engine.resolve(rid,obj.get('action'),obj.get('reviewer'),obj.get('note'),obj.get('po_number')); return self.send(r)
+                obj=json.loads(self.rfile.read(n)); r=engine.resolve(rid,obj.get('action'),obj.get('reviewer'),obj.get('note'),obj.get('po_number'),workflow=True); return self.send(r)
+            except PermissionError as e: return self.send({'error':str(e)},403)
             except (ValueError,TypeError,AttributeError) as e: return self.send({'error':str(e)},400)
+        if p=='/api/upload' or p.startswith('/api/sample/'):
+            try: workflow.require(role,'intake')
+            except PermissionError as e: return self.send({'error':str(e)},403)
         if p=='/api/upload':
             try: n=int(self.headers.get('Content-Length',0))
             except ValueError: return self.send({'error':'Invalid length'},400)
@@ -132,7 +156,7 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             WORKERS.release(); raise
         def worker():
-            try: engine.run(rid)
+            try: engine.run(rid,workflow=True)
             finally: WORKERS.release()
         threading.Thread(target=worker,daemon=True).start(); return self.send({'id':rid},202)
 
@@ -144,4 +168,4 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(401); self.send_header('WWW-Authenticate','Basic realm="InvoiceIQ demo"'); self.send_header('Content-Length','0'); self.end_headers(); return False
 
 if __name__=='__main__':
-    engine.init(); port=int(os.getenv('PORT','8765')); host=os.getenv('HOST','127.0.0.1'); print(f'InvoiceIQ running at http://{host}:{port}',flush=True); ThreadingHTTPServer((host,port),Handler).serve_forever()
+    engine.init(); workflow.init(); port=int(os.getenv('PORT','8765')); host=os.getenv('HOST','127.0.0.1'); print(f'InvoiceIQ running at http://{host}:{port}',flush=True); ThreadingHTTPServer((host,port),Handler).serve_forever()

@@ -167,7 +167,7 @@ def three_way(c, po_id, items):
         evidence.append({**row,'previously_invoiced':str(used[k]),'invoice_qty':str(invoiced[k]),'available_qty':str(remaining)})
     return {'status':'Review' if issues else 'Passed','issues':list(dict.fromkeys(issues)),'lines':evidence}
 
-def run(rid):
+def run(rid, workflow=False, corrections=None, revision_of=None):
     start=time.perf_counter()
     try:
         with connect() as c: row=c.execute('SELECT * FROM runs WHERE id=?',(rid,)).fetchone()
@@ -183,6 +183,11 @@ def run(rid):
                 if not ai_used: notes.append(f'{ai_provider()} returned no additional fields with verifiable source evidence.')
             except urllib.error.HTTPError as exc: notes.append(f'{ai_provider()} request failed (HTTP {exc.code}); deterministic extraction retained.')
             except Exception as exc: notes.append(f'{ai_provider()} extraction unavailable ({type(exc).__name__}); deterministic extraction retained.')
+        if corrections:
+            for key,value in corrections.items():
+                f[key]=value or None
+                ev[key]='Operator correction; original document retained; manager confirmation required'
+            notes.append('Header fields corrected by analyst; original document and line items retained.')
         event(rid,'Structured extraction','Passed' if text else 'Review',f'{sum(v is not None for v in f.values())}/{len(FIELDS)} fields extracted; '+('AI-assisted' if ai_used else 'label-based extraction'))
         issues=[]; checks=[]; total=None; po=None; candidates=[]; vendor=None
         def check(name,ok,detail):
@@ -212,6 +217,9 @@ def run(rid):
         event(rid,'Vendor verification','Passed' if vendor_ok else 'Review',event_detail)
         with connect() as c:
             c.execute('BEGIN IMMEDIATE')
+            vendor=c.execute('SELECT * FROM vendors WHERE id=?',(f['vendor_id'],)).fetchone()
+            if not (vendor and vendor['status']=='Approved' and f['vendor_name'] and vendor['name'].casefold()==f['vendor_name'].casefold()) and vendor_ok:
+                check('Vendor registry recheck',False,'Vendor state changed during validation')
             if f['po_number']:
                 po=c.execute('SELECT * FROM pos WHERE id=?',(f['po_number'],)).fetchone()
                 check('PO reference',bool(po),'Exact PO reference matched' if po else 'Explicit PO reference not found')
@@ -244,6 +252,15 @@ def run(rid):
             elif issues: status='Review'; reason='; '.join(issues)
             else: status='Approved'; reason='All required checks passed. Invoice amount committed to matching PO; no payment initiated.'
             payload={'fields':f,'evidence':ev,'items':items,'checks':checks,'reason':reason,'method':method,'notes':notes,'candidates':candidates,'balance':balance,'three_way':receipt,'source_text':text[:16000],'elapsed_ms':round((time.perf_counter()-start)*1000,2),'policy':'Exact PO or reviewer-confirmed candidate required; zero overbilling tolerance; duplicates checked against approved invoices; no automatic payment.'}
+            if workflow and status=='Approved':
+                import workflow as flow
+                steps=flow.route(total,bool(corrections))
+                if steps:
+                    status='Review'; reason='Awaiting '+steps[0]+' approval; all financial controls passed; no commitment yet.'
+                    payload['workflow']={'required':steps,'approvals':[],'state':reason}
+                    payload['reason']=reason
+                    flow.audit(c,rid,'system','Approval routing',reason,None,payload['workflow'])
+            if revision_of: payload['revision_of']=revision_of; payload['corrections']=corrections
             c.execute('INSERT INTO events(run_id,stage,status,detail) VALUES(?,?,?,?)',(rid,'Financial controls','Rejected' if duplicate else 'Review' if issues else 'Passed',reason))
             c.execute('INSERT INTO events(run_id,stage,status,detail) VALUES(?,?,?,?)',(rid,'Decision','Completed',status))
             c.execute('UPDATE runs SET status=?,stage=?,payload=?,invoice_number=?,vendor_id=?,po_number=?,total=? WHERE id=?',(status,'Decision',json.dumps(payload),f['invoice_number'],f['vendor_id'],po['id'] if po else None,total,rid))
@@ -264,14 +281,16 @@ def dashboard():
         pos=[dict(x) for x in c.execute("SELECT p.*,COALESCE((SELECT SUM(r.total) FROM runs r WHERE r.po_number=p.id AND r.status='Approved'),0) AS committed FROM pos p ORDER BY p.id")]
         return {'runs':runs,'pos':pos,'vendors':[dict(x) for x in c.execute('SELECT * FROM vendors')],'ai_enabled':bool(ai_provider()),'ai_provider':ai_provider()}
 
-def resolve(rid, action, reviewer, note, selected_po=None):
+def resolve(rid, action, reviewer, note, selected_po=None, workflow=False):
     reviewer=(reviewer or '').strip(); note=(note or '').strip()
     if not reviewer or not note or len(reviewer)>100 or len(note)>1000: raise ValueError('A reviewer name and a meaningful reason are required')
     if action not in ('confirm_po','confirm_ai','reject'): raise ValueError('Unsupported review action')
     with connect() as c:
         c.execute('BEGIN IMMEDIATE'); r=c.execute('SELECT * FROM runs WHERE id=?',(rid,)).fetchone()
         if not r or r['status']!='Review': raise ValueError('Only pending review runs can be resolved')
-        p=json.loads(r['payload']); f=p['fields']; before=p['reason']; status='Rejected'; reason='Rejected by reviewer: '+note
+        p=json.loads(r['payload']); f=p['fields']; before=p['reason'];
+        if p.get('workflow',{}).get('required'): raise ValueError('Use the staged approval workspace')
+        status='Rejected'; reason='Rejected by reviewer: '+note
         if action in ('confirm_po','confirm_ai'):
             allowed='PO reference' if action=='confirm_po' else 'AI-derived fields'
             unresolved=[x['name'] for x in p['checks'] if x['status']!='Passed' and x['name']!=allowed]
@@ -295,6 +314,12 @@ def resolve(rid, action, reviewer, note, selected_po=None):
                 if check['name']==allowed: check.update(status='Passed',detail='Reviewer confirmed '+(selected_po if action=='confirm_po' else 'AI-derived fields against source document evidence'))
             p['checks'].append({'name':'PO remaining balance (review)','status':'Passed','detail':f'{balance/100:,.2f} available before commitment'})
             p['balance']={'authorized':po['amount'],'previous':used,'remaining_before':balance,'invoice':r['total'],'remaining_after':balance-r['total']}; status='Approved'; reason='Reviewer confirmed '+('PO '+selected_po if action=='confirm_po' else 'AI extraction evidence')+'; refreshed financial controls passed. No payment initiated.'
+        if workflow:
+            import workflow as flow
+            if status=='Approved':
+                steps=flow.route(r['total'],True); status='Review'; reason='Evidence confirmed; awaiting '+steps[0]+' approval; no commitment yet.'
+                p['workflow']={'required':steps,'approvals':[],'state':reason}
+            flow.audit(c,rid,'analyst',action,note,{'reason':before},{'status':status,'reason':reason})
         p['review']={'reviewer':reviewer,'note':note,'action':action,'previous_reason':before,'timestamp':datetime.now(timezone.utc).isoformat(),'selected_po':selected_po if action in ('confirm_po','confirm_ai') else None}; p['reason']=reason
         c.execute('UPDATE runs SET status=?,stage=?,payload=?,po_number=? WHERE id=?',(status,'Reviewer decision',json.dumps(p),selected_po if action in ('confirm_po','confirm_ai') else r['po_number'],rid))
         c.execute('INSERT INTO events(run_id,stage,status,detail) VALUES(?,?,?,?)',(rid,'Reviewer decision','Completed',f'{reviewer}: {status} — {note}'))
