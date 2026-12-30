@@ -3,7 +3,7 @@ import json, os, threading, base64, hmac, re, urllib.request
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlparse, unquote
-import engine, demo, advanced, workflow, controls
+import engine, demo, advanced, workflow, controls, ops
 
 ROOT=Path(__file__).parent
 MAX=10*1024*1024
@@ -63,12 +63,24 @@ def copilot(question, use_ai):
 class Handler(BaseHTTPRequestHandler):
     def send(self, data, status=200, mime='application/json'):
         if not isinstance(data,bytes): data=json.dumps(data).encode()
-        self.send_response(status); self.send_header('Content-Type',mime); self.send_header('Content-Length',str(len(data))); self.send_header('Cache-Control','no-store'); self.end_headers(); self.wfile.write(data)
+        self.send_response(status); self.send_header('Content-Type',mime); self.send_header('Content-Length',str(len(data))); self.send_header('Cache-Control','no-store'); self.send_header('X-Content-Type-Options','nosniff'); self.send_header('Referrer-Policy','no-referrer'); self.send_header('X-Frame-Options','SAMEORIGIN'); self.end_headers(); self.wfile.write(data)
     def do_GET(self):
         p=urlparse(self.path).path
         if p=='/health': return self.send({'status':'ok'})
         if not self.authorized(): return
-        if p=='/': return self.send((ROOT/'index.html').read_bytes(),mime='text/html; charset=utf-8')
+        if p=='/': return self.send((ROOT/('login.html' if ops.named() and not ops.identity(self.headers) else 'index.html')).read_bytes(),mime='text/html; charset=utf-8')
+        if ops.named() and not ops.identity(self.headers): return self.send({'error':'Sign in required'},401)
+        who=ops.identity(self.headers);ops.ACTOR.set(who['name'] if who else None)
+        if p=='/api/backup':
+            try: workflow.require(workflow.role_for(self.headers),'backup')
+            except PermissionError as e:return self.send({'error':str(e)},403)
+            try:
+                with engine.connect() as c:
+                    if c.execute('PRAGMA page_count').fetchone()[0]*c.execute('PRAGMA page_size').fetchone()[0]>100*1024*1024:return self.send({'error':'Backup exceeds online export limit; use offline backup'},413)
+                    workflow.audit(c,None,workflow.role_for(self.headers),'Backup requested','Authorized database snapshot export')
+                data=ops.backup()
+            except RuntimeError:return self.send({'error':'Backup unavailable'},503)
+            self.send_response(200);self.send_header('Content-Type','application/octet-stream');self.send_header('Content-Disposition','attachment; filename="invoiceiq-backup.sqlite3"');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data);return
         if p=='/api/policy': return self.send(controls.policy())
         if p=='/api/dashboard': return self.send(engine.dashboard())
         if p=='/api/intelligence': return self.send(intelligence())
@@ -98,6 +110,19 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         p=urlparse(self.path).path
         if not self.authorized(): return
+        if self.headers.get('Sec-Fetch-Site')=='cross-site':return self.send({'error':'Cross-site request denied'},403)
+        if p=='/api/auth/login':
+            try:
+                n=int(self.headers.get('Content-Length',0))
+                if not 0<n<=4096: raise ValueError('Invalid login')
+                obj=json.loads(self.rfile.read(n)); token=ops.login(obj.get('username'),obj.get('password'),self.client_address[0])
+                return self.auth_cookie(token,ops.TTL)
+            except (PermissionError,ValueError,TypeError,AttributeError):return self.send({'error':'Invalid credentials or too many attempts'},403)
+        if p=='/api/auth/logout':
+            ops.logout(self.headers);return self.auth_cookie('',0)
+        who=ops.identity(self.headers)
+        if ops.named() and not who:return self.send({'error':'Sign in required'},401)
+        ops.ACTOR.set(who['name'] if who else None)
         role=workflow.role_for(self.headers)
         if p.startswith('/api/workflow/'):
             try:
@@ -120,7 +145,7 @@ class Handler(BaseHTTPRequestHandler):
                         try: engine.run(rid,workflow=True)
                         finally: WORKERS.release()
                     threading.Thread(target=retry_worker,daemon=True).start();return self.send({'id':rid},202)
-                fn={'policy':controls.save_policy,'approve':workflow.signoff,'correct':workflow.correct,'ready':workflow.mark_ready,'registry':workflow.registry}.get(action)
+                fn={'assign':ops.assign,'policy':controls.save_policy,'approve':workflow.signoff,'correct':workflow.correct,'ready':workflow.mark_ready,'registry':workflow.registry}.get(action)
                 if not fn: return self.send({'error':'Unknown action'},404)
                 return self.send(fn(role,obj))
             except PermissionError as e: return self.send({'error':str(e)},403)
@@ -146,7 +171,7 @@ class Handler(BaseHTTPRequestHandler):
                 workflow.require(role,'review')
                 rid=int(p.split('/')[-1]); n=int(self.headers.get('Content-Length',0))
                 if n<=0 or n>10000: raise ValueError('Invalid review payload length')
-                obj=json.loads(self.rfile.read(n)); r=engine.resolve(rid,obj.get('action'),obj.get('reviewer'),obj.get('note'),obj.get('po_number'),workflow=True); return self.send(r)
+                obj=json.loads(self.rfile.read(n)); r=engine.resolve(rid,obj.get('action'),ops.actor(role) if ops.named() else obj.get('reviewer'),obj.get('note'),obj.get('po_number'),workflow=True); return self.send(r)
             except PermissionError as e: return self.send({'error':str(e)},403)
             except (ValueError,TypeError,AttributeError) as e: return self.send({'error':str(e)},400)
         if p=='/api/upload' or p.startswith('/api/sample/'):
@@ -156,13 +181,14 @@ class Handler(BaseHTTPRequestHandler):
             try: n=int(self.headers.get('Content-Length',0))
             except ValueError: return self.send({'error':'Invalid length'},400)
             if n<=0 or n>MAX: return self.send({'error':'PDF must be between 1 byte and 10 MB'},400)
-            data=self.rfile.read(n); filename=unquote(self.headers.get('X-Filename','invoice.pdf'))[:200]
+            data=self.rfile.read(n); filename=re.sub(r'[^a-zA-Z0-9._ -]','_',unquote(self.headers.get('X-Filename','invoice.pdf')))[:180] or 'invoice.pdf'
         elif p.startswith('/api/sample/'):
             name=p.split('/')[-1]
             if name not in demo.CASES: return self.send({'error':'Unknown sample'},404)
             data=demo.pdf(name); filename=name+'.pdf'
         else: return self.send({'error':'Not found'},404)
-        if not data.startswith(b'%PDF-'): return self.send({'error':'Expected PDF document'},400)
+        try:ops.validate_pdf(data)
+        except ValueError as e:return self.send({'error':str(e)},400)
         if not WORKERS.acquire(blocking=False): return self.send({'error':'Processing capacity reached. Please wait and retry.'},429)
         try: rid=engine.create_run(filename,data)
         except Exception:
@@ -172,6 +198,8 @@ class Handler(BaseHTTPRequestHandler):
             finally: WORKERS.release()
         threading.Thread(target=worker,daemon=True).start(); return self.send({'id':rid},202)
 
+    def auth_cookie(self,token,age):
+        data=b'{"ok":true}';self.send_response(200);self.send_header('Content-Type','application/json');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(data)));self.send_header('Set-Cookie','iq_user='+token+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+str(age)+('; Secure' if self.headers.get('X-Forwarded-Proto')=='https' else ''));self.end_headers();self.wfile.write(data)
     def authorized(self):
         password=os.getenv('DEMO_PASSWORD')
         if not password: return True
@@ -180,4 +208,4 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(401); self.send_header('WWW-Authenticate','Basic realm="InvoiceIQ demo"'); self.send_header('Content-Length','0'); self.end_headers(); return False
 
 if __name__=='__main__':
-    engine.init(); workflow.init(); controls.recover_interrupted(); port=int(os.getenv('PORT','8765')); host=os.getenv('HOST','127.0.0.1'); print(f'InvoiceIQ running at http://{host}:{port}',flush=True); ThreadingHTTPServer((host,port),Handler).serve_forever()
+    ops.users(); engine.init(); workflow.init(); controls.recover_interrupted(); threading.Thread(target=ops.worker,daemon=True).start(); port=int(os.getenv('PORT','8765')); host=os.getenv('HOST','127.0.0.1'); print(f'InvoiceIQ running at http://{host}:{port}',flush=True); ThreadingHTTPServer((host,port),Handler).serve_forever()

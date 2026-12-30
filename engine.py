@@ -302,6 +302,8 @@ def resolve(rid, action, reviewer, note, selected_po=None, workflow=False):
         if not r or r['status']!='Review': raise ValueError('Only pending review runs can be resolved')
         p=json.loads(r['payload']); f=p['fields']; before=p['reason'];
         if p.get('workflow',{}).get('required'): raise ValueError('Use the staged approval workspace')
+        if workflow:
+            import ops;ops.check_owner(c,rid,'analyst')
         status='Rejected'; reason='Rejected by reviewer: '+note
         if action in ('confirm_po','confirm_ai','confirm_fuzzy'):
             import controls

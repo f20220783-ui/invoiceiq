@@ -2,12 +2,13 @@
 import json, os, secrets, hmac, hashlib, time, re
 from datetime import datetime, timezone, timedelta
 from http.cookies import SimpleCookie
-import engine
+import engine, ops
 ROLES=('analyst','manager','auditor','admin')
-PERMISSIONS={'analyst':{'intake','correct','review','analyst_signoff'},'manager':{'manager_signoff','readiness'},'auditor':set(),'admin':{'registry','readiness','policy'}}
+PERMISSIONS={'analyst':{'intake','correct','review','analyst_signoff'},'manager':{'manager_signoff','readiness','assign'},'auditor':set(),'admin':{'registry','readiness','policy','assign','backup'}}
 SECRET=secrets.token_bytes(32)
-def secure_mode(): return any(os.getenv('INVOICEIQ_ROLE_'+r.upper()) for r in ROLES)
+def secure_mode(): return ops.named() or any(os.getenv('INVOICEIQ_ROLE_'+r.upper()) for r in ROLES)
 def session(role,code):
+    if ops.named():raise PermissionError('Role switching disabled for named accounts')
     if role not in ROLES: raise ValueError('Unknown role')
     if secure_mode():
         key=os.getenv('INVOICEIQ_ROLE_'+role.upper())
@@ -15,6 +16,9 @@ def session(role,code):
     raw=f'{role}:{int(time.time())+8*3600}:{secrets.token_hex(8)}'
     return raw+'.'+hmac.new(SECRET,raw.encode(),hashlib.sha256).hexdigest()
 def role_for(headers):
+    if ops.named():
+        user=ops.identity(headers)
+        return user['role'] if user else 'auditor'
     try:
         c=SimpleCookie(); c.load(headers.get('Cookie','')); t=c['iq_role'].value; raw,mac=t.rsplit('.',1)
         r,exp,_=raw.split(':')
@@ -28,8 +32,9 @@ def init():
         c.executescript("""CREATE TABLE IF NOT EXISTS workflow_audit(id INTEGER PRIMARY KEY AUTOINCREMENT,run_id INTEGER,actor TEXT NOT NULL,action TEXT NOT NULL,note TEXT NOT NULL,before_json TEXT,after_json TEXT,created TEXT DEFAULT CURRENT_TIMESTAMP);
         CREATE TABLE IF NOT EXISTS readiness(run_id INTEGER PRIMARY KEY,actor TEXT NOT NULL,note TEXT NOT NULL,created TEXT DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(run_id) REFERENCES runs(id));
         CREATE TABLE IF NOT EXISTS revisions(old_id INTEGER UNIQUE,new_id INTEGER UNIQUE,actor TEXT,note TEXT,created TEXT DEFAULT CURRENT_TIMESTAMP);""")
+        ops.init(c)
 def audit(c,rid,actor,action,note,before=None,after=None):
-    c.execute('INSERT INTO workflow_audit(run_id,actor,action,note,before_json,after_json) VALUES(?,?,?,?,?,?)',(rid,actor,action,note,json.dumps(before) if before is not None else None,json.dumps(after) if after is not None else None))
+    c.execute('INSERT INTO workflow_audit(run_id,actor,action,note,before_json,after_json) VALUES(?,?,?,?,?,?)',(rid,ops.actor(actor),action,note,json.dumps(before) if before is not None else None,json.dumps(after) if after is not None else None))
 def note_for(obj):
     n=obj.get('note','')
     if not isinstance(n,str) or not 3<=len(n.strip())<=1000: raise ValueError('Enter a reason (3-1000 characters)')
@@ -47,13 +52,14 @@ def signoff(role,obj):
         if not r or r['status']!='Review': raise ValueError('Run is not awaiting approval')
         p=json.loads(r['payload']); f=p['fields']; wf=p.get('workflow',{}); steps=wf.get('required',[]); approvals=wf.get('approvals',[])
         if len(approvals)>=len(steps) or steps[len(approvals)]!=role: raise ValueError('Not the current approval stage')
+        ops.check_owner(c,rid,role)
         if obj.get('decision') not in ('approve','reject'): raise ValueError('Choose approve or reject')
         old=json.loads(json.dumps(wf))
         status='Review'
         if obj['decision']=='reject': status='Rejected'; reason='Rejected by '+role+': '+note; wf['state']='Rejected'
         else:
             if any(x['status']!='Passed' for x in p['checks']): raise ValueError('Unresolved controls')
-            approvals.append({'role':role,'note':note,'at':datetime.now(timezone.utc).isoformat()}); wf['approvals']=approvals
+            approvals.append({'role':role,'actor':ops.actor(role),'note':note,'at':datetime.now(timezone.utc).isoformat()}); wf['approvals']=approvals
             if len(approvals)<len(steps): reason='Awaiting '+steps[len(approvals)]+' approval'; wf['state']=reason
             else:
                 po=c.execute('SELECT * FROM pos WHERE id=?',(r['po_number'],)).fetchone(); v=c.execute('SELECT * FROM vendors WHERE id=?',(r['vendor_id'],)).fetchone()
@@ -82,11 +88,12 @@ def correct(role,obj):
         if not r or r['status']!='Review': raise ValueError('Only review invoices can be corrected')
         p=json.loads(r['payload'])
         if p.get('workflow',{}).get('required'): raise ValueError('Pending approvals must be completed or rejected, not edited')
+        ops.check_owner(c,rid,role)
         old=p.get('fields',{}); actual={k:v.strip() for k,v in changes.items() if v.strip()!=str(old.get(k) or '')}
         if not actual: raise ValueError('No field changed')
         # Header corrections only, immutable original PDF and item lines. Mandatory manager review after validation.
         new=c.execute('INSERT INTO runs(filename,digest,source) VALUES(?,?,?)',(r['filename'],r['digest'],r['source'])).lastrowid
-        c.execute('INSERT INTO revisions(old_id,new_id,actor,note) VALUES(?,?,?,?)',(rid,new,role,note))
+        c.execute('INSERT INTO revisions(old_id,new_id,actor,note) VALUES(?,?,?,?)',(rid,new,ops.actor(role),note))
         p['reason']='Superseded by revision #'+str(new);c.execute('UPDATE runs SET status=?,stage=?,payload=? WHERE id=?',('Superseded','Revision',json.dumps(p),rid))
         append_event(c,rid,'Revision','Superseded',p['reason'])
         audit(c,rid,role,'Correction submitted',note,old,{**old,**actual,'revision_run':new})
@@ -101,7 +108,7 @@ def mark_ready(role,obj):
         if c.execute('SELECT 1 FROM readiness WHERE run_id=?',(rid,)).fetchone(): raise ValueError('Already marked payment-ready')
         v=c.execute('SELECT status FROM vendors WHERE id=?',(r['vendor_id'],)).fetchone()
         if not v or v['status']!='Approved': raise ValueError('Vendor no longer approved')
-        c.execute('INSERT INTO readiness(run_id,actor,note) VALUES(?,?,?)',(rid,role,note));audit(c,rid,role,'Marked payment-ready',note,None,{'ready':True});append_event(c,rid,'Payment readiness','Ready',role+': '+note)
+        c.execute('INSERT INTO readiness(run_id,actor,note) VALUES(?,?,?)',(rid,ops.actor(role),note));audit(c,rid,role,'Marked payment-ready',note,None,{'ready':True});append_event(c,rid,'Payment readiness','Ready',role+': '+note)
     return {'id':rid,'ready':True}
 def registry(role,obj):
     require(role,'registry');note=note_for(obj); ident=str(obj.get('id','')).strip().upper()
@@ -147,4 +154,4 @@ def snapshot(role):
         runs.append(d)
     import controls
     reg=engine.dashboard()
-    return {'role':role,'permissions':sorted(PERMISSIONS[role]),'demo_roles':not secure_mode(),'runs':runs,'audit':events,'vendors':reg['vendors'],'pos':reg['pos'],'sla_hours':24,'payment_terms_days':30,'policy':controls.policy()}
+    return {'role':role,'permissions':sorted(PERMISSIONS[role]),'demo_roles':not secure_mode(),'runs':runs,'audit':events,'vendors':reg['vendors'],'pos':reg['pos'],'sla_hours':24,'payment_terms_days':30,'policy':controls.policy(),'named_accounts':ops.named(),'actor':ops.actor(role),'assignments':ops.snapshot(),'reviewers':{r:ops.owners(r) for r in ('analyst','manager')},'backup_enabled':True,'retention':ops.retention()}
