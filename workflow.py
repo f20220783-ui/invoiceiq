@@ -67,7 +67,7 @@ def signoff(role,obj):
         p['workflow']=wf;p['reason']=reason
         c.execute('UPDATE runs SET status=?,stage=?,payload=? WHERE id=?',(status,'Workflow approval',json.dumps(p),rid))
         append_event(c,rid,'Workflow approval',status,role+': '+note)
-        audit(c,rid,role,obj['decision']+' approval',note,old,wf)
+        audit(c,rid,role,'Approval sign-off' if obj['decision']=='approve' else 'Approval rejected',note,old,wf)
     return engine.get_run(rid)
 def correct(role,obj):
     require(role,'correct'); rid=int(obj['id']);note=note_for(obj); changes=obj.get('fields')
