@@ -1,5 +1,5 @@
 """Run with python app.py; optional PyMuPDF/Tesseract/OpenAI integration."""
-import json, os, threading, base64, hmac, re, urllib.request
+import json, os, threading, base64, hmac, re, urllib.request, time, statistics
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlparse, unquote
@@ -9,6 +9,7 @@ ROOT=Path(__file__).parent
 MAX=10*1024*1024
 WORKERS=threading.BoundedSemaphore(2)
 COPILOT_WORKERS=threading.BoundedSemaphore(1)
+STARTED=time.monotonic()
 
 def intelligence():
     d=engine.dashboard()
@@ -88,6 +89,16 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/api/advanced': return self.send(advanced.analytics())
         if p=='/api/report/pdf': return self.send(advanced.report_pdf(),mime='application/pdf')
         if p=='/api/report/csv': return self.send(advanced.report_csv(),mime='text/csv; charset=utf-8')
+        if p=='/api/monitor':
+            with engine.connect() as c:
+                rows=c.execute('SELECT status,payload FROM runs ORDER BY id DESC LIMIT 100').fetchall()
+            payloads=[json.loads(r['payload']) for r in rows]
+            times=[p['elapsed_ms'] for p in payloads if isinstance(p.get('elapsed_ms'),(int,float))]
+            attempts=[a for p in payloads for a in p.get('ai_attempts',[])]
+            return self.send({'status':'online','process_uptime_seconds':round(time.monotonic()-STARTED),'runs_sampled':len(rows),'processing':sum(r['status']=='Processing' for r in rows),'errors':sum(r['status']=='Error' for r in rows),'reviews':sum(r['status']=='Review' for r in rows),'ai_attempts':len(attempts),'transient_failures':sum(a.get('outcome')=='Transient failure' for a in attempts),'other_ai_failures':sum(a.get('outcome')=='Non-retryable failure' for a in attempts),'median_ms':round(statistics.median(times),2) if times else None,'storage':'SQLite on service filesystem; portable backups, no continuous durability guarantee'})
+        if p=='/api/benchmark/v2':
+            file=ROOT/'benchmark_v2_results.json'
+            return self.send(json.loads(file.read_text(encoding='utf-8'))) if file.exists() else self.send({'error':'Current benchmark unavailable'},404)
         if p=='/api/benchmark':
             file=ROOT/'benchmark_results.json'
             return self.send(json.loads(file.read_text(encoding='utf-8'))) if file.exists() else self.send({'error':'Benchmark has not been run'},404)

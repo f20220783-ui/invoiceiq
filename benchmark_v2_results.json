@@ -1,0 +1,2981 @@
+{
+  "dataset": "42 labelled synthetic initial decisions (current approval policy), three text layouts, itemized and receipt cases, one scanned fixture, staged instalments, exact and near duplicates. AI API disabled. Batch comparison separate.",
+  "generated_at": "2026-12-30T16:51:55.585039+00:00",
+  "environment": "Windows / Python 3.11.4",
+  "cases": 42,
+  "correct_decisions": 42,
+  "decision_accuracy": 100.0,
+  "correct_fields": 420,
+  "expected_fields": 420,
+  "expected_approvals": 10,
+  "actual_approvals": 10,
+  "false_approvals": 0,
+  "approval_precision": 100.0,
+  "approval_recall": 100.0,
+  "false_approval_rate": 0.0,
+  "false_review_rate": 0.0,
+  "confusion": {
+    "tp": 10,
+    "fp": 0,
+    "fn": 0,
+    "tn": 32
+  },
+  "field_accuracy": 100.0,
+  "field_precision": 100.0,
+  "field_recall": 100.0,
+  "median_ms": 94.05,
+  "p95_ms": 124.57,
+  "max_ms": 3420.76,
+  "methods": {
+    "Offline simple-PDF text layer": 41,
+    "Windows native OCR (rendered PDF pages)": 1
+  },
+  "fields": {
+    "invoice_number": {
+      "correct": 42,
+      "total": 42,
+      "accuracy": 100.0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "invoice_date": {
+      "correct": 42,
+      "total": 42,
+      "accuracy": 100.0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "vendor_id": {
+      "correct": 42,
+      "total": 42,
+      "accuracy": 100.0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "vendor_name": {
+      "correct": 42,
+      "total": 42,
+      "accuracy": 100.0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "po_number": {
+      "correct": 42,
+      "total": 42,
+      "accuracy": 100.0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "currency": {
+      "correct": 42,
+      "total": 42,
+      "accuracy": 100.0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "subtotal": {
+      "correct": 42,
+      "total": 42,
+      "accuracy": 100.0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "tax": {
+      "correct": 42,
+      "total": 42,
+      "accuracy": 100.0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "discount": {
+      "correct": 42,
+      "total": 42,
+      "accuracy": 100.0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "total": {
+      "correct": 42,
+      "total": 42,
+      "accuracy": 100.0,
+      "precision": 100.0,
+      "recall": 100.0
+    }
+  },
+  "batches": [
+    {
+      "workers": 1,
+      "cases": 12,
+      "approved": 12,
+      "wall_seconds": 1.368,
+      "throughput_per_second": 8.77,
+      "p95_ms": 136.65
+    },
+    {
+      "workers": 2,
+      "cases": 12,
+      "approved": 12,
+      "wall_seconds": 1.383,
+      "throughput_per_second": 8.67,
+      "p95_ms": 314.79
+    }
+  ],
+  "runs": [
+    {
+      "case": "valid_0",
+      "layout": "0",
+      "expected": "Approved",
+      "actual": "Approved",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 114.38,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "BENCH-001",
+          "actual": "BENCH-001",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-001",
+          "actual": "V-001",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Northstar Office Supplies",
+          "actual": "Northstar Office Supplies",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1042",
+          "actual": "PO-1042",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "1000.00",
+          "actual": "1000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "180.00",
+          "actual": "180.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "1180.00",
+          "actual": "1180.00",
+          "correct": true
+        }
+      },
+      "reason": "All required checks passed. Invoice amount committed to matching PO; no payment initiated.",
+      "next_role": null
+    },
+    {
+      "case": "missing_po_0",
+      "layout": "0",
+      "expected": "Review",
+      "actual": "Review",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 9,
+      "predicted": 9,
+      "value_correct": 9,
+      "elapsed_ms": 91.62,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "BENCH-001",
+          "actual": "BENCH-001",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-001",
+          "actual": "V-001",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Northstar Office Supplies",
+          "actual": "Northstar Office Supplies",
+          "correct": true
+        },
+        "po_number": {
+          "truth": null,
+          "actual": null,
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "1000.00",
+          "actual": "1000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "180.00",
+          "actual": "180.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "1180.00",
+          "actual": "1180.00",
+          "correct": true
+        }
+      },
+      "reason": "PO absent; 3 candidate(s) need human confirmation",
+      "next_role": null
+    },
+    {
+      "case": "unknown_vendor_0",
+      "layout": "0",
+      "expected": "Review",
+      "actual": "Review",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 82.02,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "BENCH-001",
+          "actual": "BENCH-001",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-999",
+          "actual": "V-999",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Northstar Office Supplies",
+          "actual": "Northstar Office Supplies",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1042",
+          "actual": "PO-1042",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "1000.00",
+          "actual": "1000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "180.00",
+          "actual": "180.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "1180.00",
+          "actual": "1180.00",
+          "correct": true
+        }
+      },
+      "reason": "Vendor missing, blocked, or name does not match registry; PO vendor or currency mismatch",
+      "next_role": null
+    },
+    {
+      "case": "wrong_total_0",
+      "layout": "0",
+      "expected": "Review",
+      "actual": "Review",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 88.26,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "BENCH-001",
+          "actual": "BENCH-001",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-001",
+          "actual": "V-001",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Northstar Office Supplies",
+          "actual": "Northstar Office Supplies",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1042",
+          "actual": "PO-1042",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "1000.00",
+          "actual": "1000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "180.00",
+          "actual": "180.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "1230.00",
+          "actual": "1230.00",
+          "correct": true
+        }
+      },
+      "reason": "Calculated total: 1,180.00; invoice: 1,230.00",
+      "next_role": null
+    },
+    {
+      "case": "over_po_0",
+      "layout": "0",
+      "expected": "Review",
+      "actual": "Review",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 107.14,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "BENCH-001",
+          "actual": "BENCH-001",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-001",
+          "actual": "V-001",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Northstar Office Supplies",
+          "actual": "Northstar Office Supplies",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1042",
+          "actual": "PO-1042",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "10000.00",
+          "actual": "10000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "1800.00",
+          "actual": "1800.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "11800.00",
+          "actual": "11800.00",
+          "correct": true
+        }
+      },
+      "reason": "Remaining before: 10,000.00; proposed invoice: 11,800.00",
+      "next_role": null
+    },
+    {
+      "case": "currency_0",
+      "layout": "0",
+      "expected": "Review",
+      "actual": "Review",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 78.95,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "BENCH-001",
+          "actual": "BENCH-001",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-001",
+          "actual": "V-001",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Northstar Office Supplies",
+          "actual": "Northstar Office Supplies",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1042",
+          "actual": "PO-1042",
+          "correct": true
+        },
+        "currency": {
+          "truth": "USD",
+          "actual": "USD",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "1000.00",
+          "actual": "1000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "180.00",
+          "actual": "180.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "1180.00",
+          "actual": "1180.00",
+          "correct": true
+        }
+      },
+      "reason": "PO vendor or currency mismatch",
+      "next_role": null
+    },
+    {
+      "case": "missing_number_0",
+      "layout": "0",
+      "expected": "Review",
+      "actual": "Review",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 9,
+      "predicted": 9,
+      "value_correct": 9,
+      "elapsed_ms": 92.89,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": null,
+          "actual": null,
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-001",
+          "actual": "V-001",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Northstar Office Supplies",
+          "actual": "Northstar Office Supplies",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1042",
+          "actual": "PO-1042",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "1000.00",
+          "actual": "1000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "180.00",
+          "actual": "180.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "1180.00",
+          "actual": "1180.00",
+          "correct": true
+        }
+      },
+      "reason": "Missing: invoice_number",
+      "next_role": null
+    },
+    {
+      "case": "blocked_vendor_0",
+      "layout": "0",
+      "expected": "Review",
+      "actual": "Review",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 93.56,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "BENCH-001",
+          "actual": "BENCH-001",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-004",
+          "actual": "V-004",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Unverified Trading Co",
+          "actual": "Unverified Trading Co",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1042",
+          "actual": "PO-1042",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "1000.00",
+          "actual": "1000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "180.00",
+          "actual": "180.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "1180.00",
+          "actual": "1180.00",
+          "correct": true
+        }
+      },
+      "reason": "Vendor missing, blocked, or name does not match registry; PO vendor or currency mismatch",
+      "next_role": null
+    },
+    {
+      "case": "original_0",
+      "layout": "0",
+      "expected": "Approved",
+      "actual": "Approved",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 97.96,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "BENCH-001",
+          "actual": "BENCH-001",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-001",
+          "actual": "V-001",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Northstar Office Supplies",
+          "actual": "Northstar Office Supplies",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1042",
+          "actual": "PO-1042",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "1000.00",
+          "actual": "1000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "180.00",
+          "actual": "180.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "1180.00",
+          "actual": "1180.00",
+          "correct": true
+        }
+      },
+      "reason": "All required checks passed. Invoice amount committed to matching PO; no payment initiated.",
+      "next_role": null
+    },
+    {
+      "case": "duplicate_0",
+      "layout": "0",
+      "expected": "Rejected",
+      "actual": "Rejected",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 90.69,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "BENCH-001",
+          "actual": "BENCH-001",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-001",
+          "actual": "V-001",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Northstar Office Supplies",
+          "actual": "Northstar Office Supplies",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1042",
+          "actual": "PO-1042",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "1000.00",
+          "actual": "1000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "180.00",
+          "actual": "180.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "1180.00",
+          "actual": "1180.00",
+          "correct": true
+        }
+      },
+      "reason": "Duplicate of approved run #1. No new PO commitment.",
+      "next_role": null
+    },
+    {
+      "case": "valid_1",
+      "layout": "1",
+      "expected": "Approved",
+      "actual": "Approved",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 94.1,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "BENCH-001",
+          "actual": "BENCH-001",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-001",
+          "actual": "V-001",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Northstar Office Supplies",
+          "actual": "Northstar Office Supplies",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1042",
+          "actual": "PO-1042",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "1000.00",
+          "actual": "1000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "180.00",
+          "actual": "180.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "1180.00",
+          "actual": "1180.00",
+          "correct": true
+        }
+      },
+      "reason": "All required checks passed. Invoice amount committed to matching PO; no payment initiated.",
+      "next_role": null
+    },
+    {
+      "case": "missing_po_1",
+      "layout": "1",
+      "expected": "Review",
+      "actual": "Review",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 9,
+      "predicted": 9,
+      "value_correct": 9,
+      "elapsed_ms": 92.96,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "BENCH-001",
+          "actual": "BENCH-001",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-001",
+          "actual": "V-001",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Northstar Office Supplies",
+          "actual": "Northstar Office Supplies",
+          "correct": true
+        },
+        "po_number": {
+          "truth": null,
+          "actual": null,
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "1000.00",
+          "actual": "1000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "180.00",
+          "actual": "180.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "1180.00",
+          "actual": "1180.00",
+          "correct": true
+        }
+      },
+      "reason": "PO absent; 3 candidate(s) need human confirmation",
+      "next_role": null
+    },
+    {
+      "case": "unknown_vendor_1",
+      "layout": "1",
+      "expected": "Review",
+      "actual": "Review",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 94.0,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "BENCH-001",
+          "actual": "BENCH-001",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-999",
+          "actual": "V-999",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Northstar Office Supplies",
+          "actual": "Northstar Office Supplies",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1042",
+          "actual": "PO-1042",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "1000.00",
+          "actual": "1000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "180.00",
+          "actual": "180.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "1180.00",
+          "actual": "1180.00",
+          "correct": true
+        }
+      },
+      "reason": "Vendor missing, blocked, or name does not match registry; PO vendor or currency mismatch",
+      "next_role": null
+    },
+    {
+      "case": "wrong_total_1",
+      "layout": "1",
+      "expected": "Review",
+      "actual": "Review",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 85.06,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "BENCH-001",
+          "actual": "BENCH-001",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-001",
+          "actual": "V-001",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Northstar Office Supplies",
+          "actual": "Northstar Office Supplies",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1042",
+          "actual": "PO-1042",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "1000.00",
+          "actual": "1000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "180.00",
+          "actual": "180.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "1230.00",
+          "actual": "1230.00",
+          "correct": true
+        }
+      },
+      "reason": "Calculated total: 1,180.00; invoice: 1,230.00",
+      "next_role": null
+    },
+    {
+      "case": "over_po_1",
+      "layout": "1",
+      "expected": "Review",
+      "actual": "Review",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 82.26,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "BENCH-001",
+          "actual": "BENCH-001",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-001",
+          "actual": "V-001",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Northstar Office Supplies",
+          "actual": "Northstar Office Supplies",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1042",
+          "actual": "PO-1042",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "10000.00",
+          "actual": "10000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "1800.00",
+          "actual": "1800.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "11800.00",
+          "actual": "11800.00",
+          "correct": true
+        }
+      },
+      "reason": "Remaining before: 10,000.00; proposed invoice: 11,800.00",
+      "next_role": null
+    },
+    {
+      "case": "currency_1",
+      "layout": "1",
+      "expected": "Review",
+      "actual": "Review",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 79.48,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "BENCH-001",
+          "actual": "BENCH-001",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-001",
+          "actual": "V-001",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Northstar Office Supplies",
+          "actual": "Northstar Office Supplies",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1042",
+          "actual": "PO-1042",
+          "correct": true
+        },
+        "currency": {
+          "truth": "USD",
+          "actual": "USD",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "1000.00",
+          "actual": "1000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "180.00",
+          "actual": "180.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "1180.00",
+          "actual": "1180.00",
+          "correct": true
+        }
+      },
+      "reason": "PO vendor or currency mismatch",
+      "next_role": null
+    },
+    {
+      "case": "missing_number_1",
+      "layout": "1",
+      "expected": "Review",
+      "actual": "Review",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 9,
+      "predicted": 9,
+      "value_correct": 9,
+      "elapsed_ms": 82.88,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": null,
+          "actual": null,
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-001",
+          "actual": "V-001",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Northstar Office Supplies",
+          "actual": "Northstar Office Supplies",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1042",
+          "actual": "PO-1042",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "1000.00",
+          "actual": "1000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "180.00",
+          "actual": "180.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "1180.00",
+          "actual": "1180.00",
+          "correct": true
+        }
+      },
+      "reason": "Missing: invoice_number",
+      "next_role": null
+    },
+    {
+      "case": "blocked_vendor_1",
+      "layout": "1",
+      "expected": "Review",
+      "actual": "Review",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 97.69,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "BENCH-001",
+          "actual": "BENCH-001",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-004",
+          "actual": "V-004",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Unverified Trading Co",
+          "actual": "Unverified Trading Co",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1042",
+          "actual": "PO-1042",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "1000.00",
+          "actual": "1000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "180.00",
+          "actual": "180.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "1180.00",
+          "actual": "1180.00",
+          "correct": true
+        }
+      },
+      "reason": "Vendor missing, blocked, or name does not match registry; PO vendor or currency mismatch",
+      "next_role": null
+    },
+    {
+      "case": "original_1",
+      "layout": "1",
+      "expected": "Approved",
+      "actual": "Approved",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 74.06,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "BENCH-001",
+          "actual": "BENCH-001",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-001",
+          "actual": "V-001",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Northstar Office Supplies",
+          "actual": "Northstar Office Supplies",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1042",
+          "actual": "PO-1042",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "1000.00",
+          "actual": "1000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "180.00",
+          "actual": "180.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "1180.00",
+          "actual": "1180.00",
+          "correct": true
+        }
+      },
+      "reason": "All required checks passed. Invoice amount committed to matching PO; no payment initiated.",
+      "next_role": null
+    },
+    {
+      "case": "duplicate_1",
+      "layout": "1",
+      "expected": "Rejected",
+      "actual": "Rejected",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 80.78,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "BENCH-001",
+          "actual": "BENCH-001",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-001",
+          "actual": "V-001",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Northstar Office Supplies",
+          "actual": "Northstar Office Supplies",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1042",
+          "actual": "PO-1042",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "1000.00",
+          "actual": "1000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "180.00",
+          "actual": "180.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "1180.00",
+          "actual": "1180.00",
+          "correct": true
+        }
+      },
+      "reason": "Duplicate of approved run #1. No new PO commitment.",
+      "next_role": null
+    },
+    {
+      "case": "valid_2",
+      "layout": "2",
+      "expected": "Approved",
+      "actual": "Approved",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 75.39,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "BENCH-001",
+          "actual": "BENCH-001",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-001",
+          "actual": "V-001",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Northstar Office Supplies",
+          "actual": "Northstar Office Supplies",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1042",
+          "actual": "PO-1042",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "1000.00",
+          "actual": "1000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "180.00",
+          "actual": "180.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "1180.00",
+          "actual": "1180.00",
+          "correct": true
+        }
+      },
+      "reason": "All required checks passed. Invoice amount committed to matching PO; no payment initiated.",
+      "next_role": null
+    },
+    {
+      "case": "missing_po_2",
+      "layout": "2",
+      "expected": "Review",
+      "actual": "Review",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 9,
+      "predicted": 9,
+      "value_correct": 9,
+      "elapsed_ms": 109.61,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "BENCH-001",
+          "actual": "BENCH-001",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-001",
+          "actual": "V-001",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Northstar Office Supplies",
+          "actual": "Northstar Office Supplies",
+          "correct": true
+        },
+        "po_number": {
+          "truth": null,
+          "actual": null,
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "1000.00",
+          "actual": "1000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "180.00",
+          "actual": "180.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "1180.00",
+          "actual": "1180.00",
+          "correct": true
+        }
+      },
+      "reason": "PO absent; 3 candidate(s) need human confirmation",
+      "next_role": null
+    },
+    {
+      "case": "unknown_vendor_2",
+      "layout": "2",
+      "expected": "Review",
+      "actual": "Review",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 97.46,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "BENCH-001",
+          "actual": "BENCH-001",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-999",
+          "actual": "V-999",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Northstar Office Supplies",
+          "actual": "Northstar Office Supplies",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1042",
+          "actual": "PO-1042",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "1000.00",
+          "actual": "1000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "180.00",
+          "actual": "180.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "1180.00",
+          "actual": "1180.00",
+          "correct": true
+        }
+      },
+      "reason": "Vendor missing, blocked, or name does not match registry; PO vendor or currency mismatch",
+      "next_role": null
+    },
+    {
+      "case": "wrong_total_2",
+      "layout": "2",
+      "expected": "Review",
+      "actual": "Review",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 85.89,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "BENCH-001",
+          "actual": "BENCH-001",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-001",
+          "actual": "V-001",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Northstar Office Supplies",
+          "actual": "Northstar Office Supplies",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1042",
+          "actual": "PO-1042",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "1000.00",
+          "actual": "1000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "180.00",
+          "actual": "180.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "1230.00",
+          "actual": "1230.00",
+          "correct": true
+        }
+      },
+      "reason": "Calculated total: 1,180.00; invoice: 1,230.00",
+      "next_role": null
+    },
+    {
+      "case": "over_po_2",
+      "layout": "2",
+      "expected": "Review",
+      "actual": "Review",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 116.23,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "BENCH-001",
+          "actual": "BENCH-001",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-001",
+          "actual": "V-001",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Northstar Office Supplies",
+          "actual": "Northstar Office Supplies",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1042",
+          "actual": "PO-1042",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "10000.00",
+          "actual": "10000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "1800.00",
+          "actual": "1800.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "11800.00",
+          "actual": "11800.00",
+          "correct": true
+        }
+      },
+      "reason": "Remaining before: 10,000.00; proposed invoice: 11,800.00",
+      "next_role": null
+    },
+    {
+      "case": "currency_2",
+      "layout": "2",
+      "expected": "Review",
+      "actual": "Review",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 118.98,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "BENCH-001",
+          "actual": "BENCH-001",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-001",
+          "actual": "V-001",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Northstar Office Supplies",
+          "actual": "Northstar Office Supplies",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1042",
+          "actual": "PO-1042",
+          "correct": true
+        },
+        "currency": {
+          "truth": "USD",
+          "actual": "USD",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "1000.00",
+          "actual": "1000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "180.00",
+          "actual": "180.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "1180.00",
+          "actual": "1180.00",
+          "correct": true
+        }
+      },
+      "reason": "PO vendor or currency mismatch",
+      "next_role": null
+    },
+    {
+      "case": "missing_number_2",
+      "layout": "2",
+      "expected": "Review",
+      "actual": "Review",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 9,
+      "predicted": 9,
+      "value_correct": 9,
+      "elapsed_ms": 124.64,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": null,
+          "actual": null,
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-001",
+          "actual": "V-001",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Northstar Office Supplies",
+          "actual": "Northstar Office Supplies",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1042",
+          "actual": "PO-1042",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "1000.00",
+          "actual": "1000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "180.00",
+          "actual": "180.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "1180.00",
+          "actual": "1180.00",
+          "correct": true
+        }
+      },
+      "reason": "Missing: invoice_number",
+      "next_role": null
+    },
+    {
+      "case": "blocked_vendor_2",
+      "layout": "2",
+      "expected": "Review",
+      "actual": "Review",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 97.56,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "BENCH-001",
+          "actual": "BENCH-001",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-004",
+          "actual": "V-004",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Unverified Trading Co",
+          "actual": "Unverified Trading Co",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1042",
+          "actual": "PO-1042",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "1000.00",
+          "actual": "1000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "180.00",
+          "actual": "180.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "1180.00",
+          "actual": "1180.00",
+          "correct": true
+        }
+      },
+      "reason": "Vendor missing, blocked, or name does not match registry; PO vendor or currency mismatch",
+      "next_role": null
+    },
+    {
+      "case": "original_2",
+      "layout": "2",
+      "expected": "Approved",
+      "actual": "Approved",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 89.18,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "BENCH-001",
+          "actual": "BENCH-001",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-001",
+          "actual": "V-001",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Northstar Office Supplies",
+          "actual": "Northstar Office Supplies",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1042",
+          "actual": "PO-1042",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "1000.00",
+          "actual": "1000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "180.00",
+          "actual": "180.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "1180.00",
+          "actual": "1180.00",
+          "correct": true
+        }
+      },
+      "reason": "All required checks passed. Invoice amount committed to matching PO; no payment initiated.",
+      "next_role": null
+    },
+    {
+      "case": "duplicate_2",
+      "layout": "2",
+      "expected": "Rejected",
+      "actual": "Rejected",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 107.93,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "BENCH-001",
+          "actual": "BENCH-001",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-001",
+          "actual": "V-001",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Northstar Office Supplies",
+          "actual": "Northstar Office Supplies",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1042",
+          "actual": "PO-1042",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "1000.00",
+          "actual": "1000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "180.00",
+          "actual": "180.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "1180.00",
+          "actual": "1180.00",
+          "correct": true
+        }
+      },
+      "reason": "Duplicate of approved run #1. No new PO commitment.",
+      "next_role": null
+    },
+    {
+      "case": "maintenance_instalment_1",
+      "layout": "standard",
+      "expected": "Review",
+      "actual": "Review",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 114.3,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "INV-2001",
+          "actual": "INV-2001",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-002",
+          "actual": "V-002",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Aster Industrial Services",
+          "actual": "Aster Industrial Services",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1043",
+          "actual": "PO-1043",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "50000.00",
+          "actual": "50000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "9000.00",
+          "actual": "9000.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "59000.00",
+          "actual": "59000.00",
+          "correct": true
+        }
+      },
+      "reason": "Awaiting analyst approval; all financial controls passed; no commitment yet.",
+      "next_role": "analyst"
+    },
+    {
+      "case": "maintenance_instalment_2",
+      "layout": "standard",
+      "expected": "Review",
+      "actual": "Review",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 124.57,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "INV-2002",
+          "actual": "INV-2002",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-002",
+          "actual": "V-002",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Aster Industrial Services",
+          "actual": "Aster Industrial Services",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1043",
+          "actual": "PO-1043",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "30000.00",
+          "actual": "30000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "5400.00",
+          "actual": "5400.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "35400.00",
+          "actual": "35400.00",
+          "correct": true
+        }
+      },
+      "reason": "Awaiting manager approval; all financial controls passed; no commitment yet.",
+      "next_role": "manager"
+    },
+    {
+      "case": "excess_instalment",
+      "layout": "standard",
+      "expected": "Review",
+      "actual": "Review",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 84.99,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "INV-2003",
+          "actual": "INV-2003",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-002",
+          "actual": "V-002",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Aster Industrial Services",
+          "actual": "Aster Industrial Services",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1043",
+          "actual": "PO-1043",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "10000.00",
+          "actual": "10000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "1800.00",
+          "actual": "1800.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "11800.00",
+          "actual": "11800.00",
+          "correct": true
+        }
+      },
+      "reason": "Remaining before: 5,600.00; proposed invoice: 11,800.00",
+      "next_role": null
+    },
+    {
+      "case": "alternate",
+      "layout": "itemized",
+      "expected": "Approved",
+      "actual": "Approved",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 100.79,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "INV-4002",
+          "actual": "INV-4002",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-003",
+          "actual": "V-003",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Cedar Logistics",
+          "actual": "Cedar Logistics",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1046",
+          "actual": "PO-1046",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "10000.00",
+          "actual": "10000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "1800.00",
+          "actual": "1800.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "100.00",
+          "actual": "100.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "11700.00",
+          "actual": "11700.00",
+          "correct": true
+        }
+      },
+      "reason": "All required checks passed. Invoice amount committed to matching PO; no payment initiated.",
+      "next_role": null
+    },
+    {
+      "case": "line-mismatch",
+      "layout": "itemized",
+      "expected": "Review",
+      "actual": "Review",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 89.24,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "INV-4003",
+          "actual": "INV-4003",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-003",
+          "actual": "V-003",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Cedar Logistics",
+          "actual": "Cedar Logistics",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1046",
+          "actual": "PO-1046",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "10000.00",
+          "actual": "10000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "1800.00",
+          "actual": "1800.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "11800.00",
+          "actual": "11800.00",
+          "correct": true
+        }
+      },
+      "reason": "2 line item(s); computed line sum 10,000.00; invoice subtotal 10,000.00; quantity \u00d7 price discrepancy",
+      "next_role": null
+    },
+    {
+      "case": "scanned",
+      "layout": "scan",
+      "expected": "Review",
+      "actual": "Review",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 9,
+      "predicted": 9,
+      "value_correct": 9,
+      "elapsed_ms": 3420.76,
+      "method": "Windows native OCR (rendered PDF pages)",
+      "fields": {
+        "invoice_number": {
+          "truth": "INV-5001",
+          "actual": "INV-5001",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-001",
+          "actual": "V-001",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Northstar Office Supplies",
+          "actual": "Northstar Office Supplies",
+          "correct": true
+        },
+        "po_number": {
+          "truth": null,
+          "actual": null,
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "4000.00",
+          "actual": "4000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "720.00",
+          "actual": "720.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "4720.00",
+          "actual": "4720.00",
+          "correct": true
+        }
+      },
+      "reason": "PO absent; 3 candidate(s) need human confirmation",
+      "next_role": null
+    },
+    {
+      "case": "receipt-ok",
+      "layout": "itemized",
+      "expected": "Approved",
+      "actual": "Approved",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 96.71,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "INV-5101",
+          "actual": "INV-5101",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-005",
+          "actual": "V-005",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Meridian Equipment",
+          "actual": "Meridian Equipment",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-5100",
+          "actual": "PO-5100",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "4000.00",
+          "actual": "4000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "720.00",
+          "actual": "720.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "4720.00",
+          "actual": "4720.00",
+          "correct": true
+        }
+      },
+      "reason": "All required checks passed. Invoice amount committed to matching PO; no payment initiated.",
+      "next_role": null
+    },
+    {
+      "case": "receipt-excess",
+      "layout": "itemized",
+      "expected": "Review",
+      "actual": "Review",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 115.75,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "INV-5102",
+          "actual": "INV-5102",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-005",
+          "actual": "V-005",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Meridian Equipment",
+          "actual": "Meridian Equipment",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-5100",
+          "actual": "PO-5100",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "9000.00",
+          "actual": "9000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "1620.00",
+          "actual": "1620.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "10620.00",
+          "actual": "10620.00",
+          "correct": true
+        }
+      },
+      "reason": "Invoice quantity exceeds received/unbilled quantity: Equipment component",
+      "next_role": null
+    },
+    {
+      "case": "receipt-price",
+      "layout": "itemized",
+      "expected": "Review",
+      "actual": "Review",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 104.66,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "INV-5103",
+          "actual": "INV-5103",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-005",
+          "actual": "V-005",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Meridian Equipment",
+          "actual": "Meridian Equipment",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-5100",
+          "actual": "PO-5100",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "2200.00",
+          "actual": "2200.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "396.00",
+          "actual": "396.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "2596.00",
+          "actual": "2596.00",
+          "correct": true
+        }
+      },
+      "reason": "Unit price differs from PO: Equipment component",
+      "next_role": null
+    },
+    {
+      "case": "near_original",
+      "layout": "standard",
+      "expected": "Approved",
+      "actual": "Approved",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 103.97,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "INV-FZ101",
+          "actual": "INV-FZ101",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-003",
+          "actual": "V-003",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Cedar Logistics",
+          "actual": "Cedar Logistics",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1046",
+          "actual": "PO-1046",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "2000.00",
+          "actual": "2000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "360.00",
+          "actual": "360.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "2360.00",
+          "actual": "2360.00",
+          "correct": true
+        }
+      },
+      "reason": "All required checks passed. Invoice amount committed to matching PO; no payment initiated.",
+      "next_role": null
+    },
+    {
+      "case": "near_variant",
+      "layout": "standard",
+      "expected": "Review",
+      "actual": "Review",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 117.5,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "INV-FZ10I",
+          "actual": "INV-FZ10I",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-003",
+          "actual": "V-003",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Cedar Logistics",
+          "actual": "Cedar Logistics",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1046",
+          "actual": "PO-1046",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "2020.00",
+          "actual": "2020.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "363.60",
+          "actual": "363.60",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "2383.60",
+          "actual": "2383.60",
+          "correct": true
+        }
+      },
+      "reason": "Potential duplicate: #1",
+      "next_role": null
+    },
+    {
+      "case": "similar_amount_distinct",
+      "layout": "standard",
+      "expected": "Approved",
+      "actual": "Approved",
+      "pass": true,
+      "field_correct": 10,
+      "field_expected": 10,
+      "present": 10,
+      "predicted": 10,
+      "value_correct": 10,
+      "elapsed_ms": 86.38,
+      "method": "Offline simple-PDF text layer",
+      "fields": {
+        "invoice_number": {
+          "truth": "UNRELATED-BILL-831",
+          "actual": "UNRELATED-BILL-831",
+          "correct": true
+        },
+        "invoice_date": {
+          "truth": "2026-12-29",
+          "actual": "2026-12-29",
+          "correct": true
+        },
+        "vendor_id": {
+          "truth": "V-003",
+          "actual": "V-003",
+          "correct": true
+        },
+        "vendor_name": {
+          "truth": "Cedar Logistics",
+          "actual": "Cedar Logistics",
+          "correct": true
+        },
+        "po_number": {
+          "truth": "PO-1046",
+          "actual": "PO-1046",
+          "correct": true
+        },
+        "currency": {
+          "truth": "INR",
+          "actual": "INR",
+          "correct": true
+        },
+        "subtotal": {
+          "truth": "2000.00",
+          "actual": "2000.00",
+          "correct": true
+        },
+        "tax": {
+          "truth": "360.00",
+          "actual": "360.00",
+          "correct": true
+        },
+        "discount": {
+          "truth": "0.00",
+          "actual": "0.00",
+          "correct": true
+        },
+        "total": {
+          "truth": "2360.00",
+          "actual": "2360.00",
+          "correct": true
+        }
+      },
+      "reason": "All required checks passed. Invoice amount committed to matching PO; no payment initiated.",
+      "next_role": null
+    }
+  ]
+}
