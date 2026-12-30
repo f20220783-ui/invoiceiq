@@ -1,5 +1,5 @@
 """Audited policy versions, conservative duplicate triage, source highlighting and retries."""
-import json, re, difflib, time, urllib.error, socket, hashlib, csv, io, shutil, subprocess, tempfile
+import json, re, difflib, time, urllib.error, socket, hashlib, csv, io, shutil, subprocess, tempfile, os
 from pathlib import Path
 from datetime import datetime
 from decimal import InvalidOperation
@@ -21,7 +21,7 @@ def save_policy(role,obj):
         if type(obj.get(k)) is not int: raise ValueError('Enter whole numbers for all numeric settings')
     m,d,sim,pct,days=[obj[k] for k in fields]
     if not 0<=m<=d<=100000000000 or d<=0: raise ValueError('Approval thresholds must be ordered, nonnegative, and within INR 1 billion')
-    if not 70<=sim<=100 or not 0<=pct<=10 or not 0<=days<=30: raise ValueError('Fuzzy limits: similarity 70–100%, amount 0–10%, date 0–30 days')
+    if not 70<=sim<=100 or not 0<=pct<=10 or not 0<=days<=30: raise ValueError('Fuzzy limits: similarity 70-100%, amount 0-10%, date 0-30 days')
     for k in ('require_itemization','strict_po_reference'):
         if type(obj.get(k)) is not bool: raise ValueError('Invalid validation switch')
     with engine.connect() as c:
@@ -81,10 +81,10 @@ def ocr_words(page):
     import fitz
     if not shutil.which('tesseract'):return []
     # Bound rendering and OCR work per page; source-text search remains authoritative.
-    scale=min(200/72,1800/max(page.rect.width,page.rect.height));pix=page.get_pixmap(matrix=fitz.Matrix(scale,scale),alpha=False)
+    scale=min(200/72,2400/max(page.rect.width,page.rect.height));pix=page.get_pixmap(matrix=fitz.Matrix(scale,scale),alpha=False)
     with tempfile.TemporaryDirectory() as d:
         path=Path(d)/'page.png';pix.save(str(path))
-        try:r=subprocess.run(['tesseract',str(path),'stdout','--psm','6','tsv'],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=12)
+        try:r=subprocess.run(['tesseract',str(path),'stdout','--psm','6','tsv'],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=20,env={**os.environ,'OMP_THREAD_LIMIT':'1'})
         except (OSError,subprocess.TimeoutExpired):return []
     if r.returncode:return []
     words=[]
@@ -167,3 +167,4 @@ def prepare_retry(role,obj):
         workflow.audit(c,rid,role,'Retry queued',note,{'status':r['status']},{'retry_run':new})
         c.execute('INSERT INTO events(run_id,stage,status,detail) VALUES(?,?,?,?)',(rid,'Retry','Superseded',p['reason']))
     return new
+
