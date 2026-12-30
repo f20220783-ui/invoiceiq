@@ -3,7 +3,7 @@ import json, os, threading, base64, hmac, re, urllib.request
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlparse, unquote
-import engine, demo
+import engine, demo, advanced
 
 ROOT=Path(__file__).parent
 MAX=10*1024*1024
@@ -71,6 +71,9 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/': return self.send((ROOT/'index.html').read_bytes(),mime='text/html; charset=utf-8')
         if p=='/api/dashboard': return self.send(engine.dashboard())
         if p=='/api/intelligence': return self.send(intelligence())
+        if p=='/api/advanced': return self.send(advanced.analytics())
+        if p=='/api/report/pdf': return self.send(advanced.report_pdf(),mime='application/pdf')
+        if p=='/api/report/csv': return self.send(advanced.report_csv(),mime='text/csv; charset=utf-8')
         if p=='/api/benchmark':
             file=ROOT/'benchmark_results.json'
             return self.send(json.loads(file.read_text(encoding='utf-8'))) if file.exists() else self.send({'error':'Benchmark has not been run'},404)
@@ -91,6 +94,14 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         p=urlparse(self.path).path
         if not self.authorized(): return
+        if p=='/api/simulate':
+            try:
+                n=int(self.headers.get('Content-Length',0))
+                if not 0<n<=4000: raise ValueError('Invalid simulation payload')
+                obj=json.loads(self.rfile.read(n))
+                if not isinstance(obj,dict): raise ValueError('Expected an object')
+                return self.send(advanced.simulate(obj))
+            except (ValueError,TypeError) as e: return self.send({'error':str(e)},400)
         if p=='/api/copilot':
             try:
                 n=int(self.headers.get('Content-Length',0))

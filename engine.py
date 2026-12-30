@@ -7,8 +7,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 DB = Path(os.getenv('INVOICEIQ_DB', str(ROOT / 'invoiceiq.db')))
 FIELDS = ('invoice_number','invoice_date','vendor_id','vendor_name','po_number','currency','subtotal','tax','discount','total')
-VENDORS = [('V-001','Northstar Office Supplies','Approved'),('V-002','Aster Industrial Services','Approved'),('V-003','Cedar Logistics','Approved'),('V-004','Unverified Trading Co','Blocked')]
-POS = [('PO-1042','V-001','INR',1000000,'Office stationery'),('PO-1043','V-002','INR',10000000,'Maintenance services'),('PO-1044','V-001','INR',600000,'Office stationery'),('PO-1045','V-001','INR',600000,'Office stationery'),('PO-1046','V-003','INR',2500000,'Logistics services')]
+VENDORS = [('V-001','Northstar Office Supplies','Approved'),('V-002','Aster Industrial Services','Approved'),('V-003','Cedar Logistics','Approved'),('V-004','Unverified Trading Co','Blocked'),('V-005','Meridian Equipment','Approved')]
+POS = [('PO-1042','V-001','INR',1000000,'Office stationery'),('PO-1043','V-002','INR',10000000,'Maintenance services'),('PO-1044','V-001','INR',600000,'Office stationery'),('PO-1045','V-001','INR',600000,'Office stationery'),('PO-1046','V-003','INR',2500000,'Logistics services'),('PO-5100','V-005','INR',1180000,'Equipment components (receipt required)')]
 
 class ClosingConnection(sqlite3.Connection):
     def __exit__(self, *args):
@@ -23,11 +23,13 @@ def init():
     with connect() as c:
         c.executescript('''CREATE TABLE IF NOT EXISTS vendors(id TEXT PRIMARY KEY,name TEXT,status TEXT);
         CREATE TABLE IF NOT EXISTS pos(id TEXT PRIMARY KEY,vendor_id TEXT,currency TEXT,amount INTEGER,description TEXT);
+        CREATE TABLE IF NOT EXISTS receipt_lines(po_id TEXT NOT NULL,item TEXT NOT NULL,ordered_qty INTEGER NOT NULL,received_qty INTEGER NOT NULL,unit_price INTEGER NOT NULL,receipt_id TEXT NOT NULL,PRIMARY KEY(po_id,item),FOREIGN KEY(po_id) REFERENCES pos(id));
         CREATE TABLE IF NOT EXISTS runs(id INTEGER PRIMARY KEY AUTOINCREMENT,created TEXT DEFAULT CURRENT_TIMESTAMP,filename TEXT,digest TEXT,status TEXT DEFAULT 'Processing',stage TEXT DEFAULT 'Queued',payload TEXT DEFAULT '{}',invoice_number TEXT,vendor_id TEXT,po_number TEXT,total INTEGER,source BLOB);
         CREATE INDEX IF NOT EXISTS ix_runs_invoice ON runs(vendor_id,invoice_number,status);
         CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY AUTOINCREMENT,run_id INTEGER,stage TEXT,status TEXT,detail TEXT,created TEXT DEFAULT CURRENT_TIMESTAMP);
         ''')
         c.executemany('INSERT OR IGNORE INTO vendors VALUES(?,?,?)',VENDORS); c.executemany('INSERT OR IGNORE INTO pos VALUES(?,?,?,?,?)',POS)
+        c.execute('INSERT OR IGNORE INTO receipt_lines VALUES(?,?,?,?,?,?)',('PO-5100','Equipment component',10,8,100000,'GRN-5100-A'))
 
 def create_run(filename, data):
     with connect() as c:
@@ -138,6 +140,33 @@ def ai_extract(text):
         if isinstance(v,(str,int,float)) and isinstance(e,str) and str(v).strip().upper() not in ('','N/A','NA','NONE','NULL','MISSING','-','NOT AVAILABLE') and e.strip() and e in text: result[k]=str(v); ev[k]=e
     return result,ev
 
+def three_way(c, po_id, items):
+    rows=[dict(x) for x in c.execute('SELECT * FROM receipt_lines WHERE po_id=? ORDER BY item',(po_id,))]
+    if not rows: return None
+    def key(v): return ' '.join(str(v).casefold().split())
+    ordered={key(r['item']):r for r in rows}; used={k:Decimal(0) for k in ordered}; invoiced={k:Decimal(0) for k in ordered}
+    issues=[]
+    for prev in c.execute("SELECT payload FROM runs WHERE po_number=? AND status='Approved'",(po_id,)):
+        for i in json.loads(prev['payload']).get('items',[]):
+            k=key(i['description'])
+            if k in used: used[k]+=Decimal(str(i['quantity']).replace(',',''))
+    if not items: issues.append('Receipt-required PO needs itemized invoice lines')
+    for i in items:
+        k=key(i.get('description',''))
+        if k not in ordered: issues.append('Invoice item not listed on registered PO/receipt'); continue
+        try:
+            q=Decimal(str(i['quantity']).replace(',',''))
+            if not q.is_finite() or q<=0 or q>Decimal('1000000000'): raise ValueError()
+            invoiced[k]+=q
+            if cents(i['unit_price'])!=ordered[k]['unit_price']: issues.append('Unit price differs from PO: '+ordered[k]['item'])
+        except (ValueError,TypeError,InvalidOperation,KeyError): issues.append('Invalid invoice line quantity or price')
+    evidence=[]
+    for k,row in ordered.items():
+        remaining=max(Decimal(0),Decimal(min(row['ordered_qty'],row['received_qty']))-used[k])
+        if invoiced[k]>remaining: issues.append('Invoice quantity exceeds received/unbilled quantity: '+row['item'])
+        evidence.append({**row,'previously_invoiced':str(used[k]),'invoice_qty':str(invoiced[k]),'available_qty':str(remaining)})
+    return {'status':'Review' if issues else 'Passed','issues':list(dict.fromkeys(issues)),'lines':evidence}
+
 def run(rid):
     start=time.perf_counter()
     try:
@@ -204,15 +233,17 @@ def run(rid):
             c.execute('INSERT INTO events(run_id,stage,status,detail) VALUES(?,?,?,?)',(rid,'PO matching','Passed' if po else 'Review',po['id'] if po else f'{len(candidates)} candidates; no confirmed match'))
             duplicate=c.execute("SELECT id FROM runs WHERE id!=? AND status='Approved' AND (digest=? OR (vendor_id=? AND invoice_number=? COLLATE NOCASE)) LIMIT 1",(rid,row['digest'],f['vendor_id'],f['invoice_number'])).fetchone()
             checks.append({'name':'Duplicate detection','status':'Rejected' if duplicate else 'Passed','detail':f'Previously approved run #{duplicate[0]}' if duplicate else 'No matching approved invoice fingerprint or vendor/invoice key'})
-            balance=None
+            balance=None; receipt=None
             if po:
                 used=c.execute("SELECT COALESCE(SUM(total),0) FROM runs WHERE po_number=? AND status='Approved'",(po['id'],)).fetchone()[0]; remaining=po['amount']-used
                 balance={'authorized':po['amount'],'previous':used,'remaining_before':remaining,'invoice':total,'remaining_after':remaining-total if total is not None else None}
                 check('PO remaining balance',total is not None and total<=remaining, f'Remaining before: {remaining/100:,.2f}; proposed invoice: {(total or 0)/100:,.2f}')
+                receipt=three_way(c,po['id'],items)
+                if receipt: check('Three-way matching',receipt['status']=='Passed','; '.join(receipt['issues']) or 'Invoice quantities and unit prices match PO and received/unbilled goods')
             if duplicate: status='Rejected'; reason=f'Duplicate of approved run #{duplicate[0]}. No new PO commitment.'
             elif issues: status='Review'; reason='; '.join(issues)
             else: status='Approved'; reason='All required checks passed. Invoice amount committed to matching PO; no payment initiated.'
-            payload={'fields':f,'evidence':ev,'items':items,'checks':checks,'reason':reason,'method':method,'notes':notes,'candidates':candidates,'balance':balance,'source_text':text[:16000],'elapsed_ms':round((time.perf_counter()-start)*1000,2),'policy':'Exact PO or reviewer-confirmed candidate required; zero overbilling tolerance; duplicates checked against approved invoices; no automatic payment.'}
+            payload={'fields':f,'evidence':ev,'items':items,'checks':checks,'reason':reason,'method':method,'notes':notes,'candidates':candidates,'balance':balance,'three_way':receipt,'source_text':text[:16000],'elapsed_ms':round((time.perf_counter()-start)*1000,2),'policy':'Exact PO or reviewer-confirmed candidate required; zero overbilling tolerance; duplicates checked against approved invoices; no automatic payment.'}
             c.execute('INSERT INTO events(run_id,stage,status,detail) VALUES(?,?,?,?)',(rid,'Financial controls','Rejected' if duplicate else 'Review' if issues else 'Passed',reason))
             c.execute('INSERT INTO events(run_id,stage,status,detail) VALUES(?,?,?,?)',(rid,'Decision','Completed',status))
             c.execute('UPDATE runs SET status=?,stage=?,payload=?,invoice_number=?,vendor_id=?,po_number=?,total=? WHERE id=?',(status,'Decision',json.dumps(payload),f['invoice_number'],f['vendor_id'],po['id'] if po else None,total,rid))
@@ -257,6 +288,9 @@ def resolve(rid, action, reviewer, note, selected_po=None):
             if duplicate: raise ValueError('Duplicate of approved run #'+str(duplicate[0]))
             used=c.execute("SELECT COALESCE(SUM(total),0) FROM runs WHERE po_number=? AND status='Approved'",(selected_po,)).fetchone()[0]; balance=po['amount']-used
             if r['total'] is None or r['total']<=0 or r['total']>balance: raise ValueError('Current PO balance is insufficient; no commitment made')
+            receipt=three_way(c,selected_po,p.get('items',[]))
+            if receipt and receipt['status']!='Passed': raise ValueError('Receipt controls failed: '+'; '.join(receipt['issues']))
+            if receipt: p['three_way']=receipt
             for check in p['checks']:
                 if check['name']==allowed: check.update(status='Passed',detail='Reviewer confirmed '+(selected_po if action=='confirm_po' else 'AI-derived fields against source document evidence'))
             p['checks'].append({'name':'PO remaining balance (review)','status':'Passed','detail':f'{balance/100:,.2f} available before commitment'})

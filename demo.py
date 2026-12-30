@@ -12,6 +12,9 @@ CASES={
  'alternate': ('Alternate layout with itemization','Cedar Logistics','V-003','PO-1046','INV-4002','10000.00','1800.00','11700.00'),
  'line-mismatch': ('Line-item quantity discrepancy','Cedar Logistics','V-003','PO-1046','INV-4003','10000.00','1800.00','11800.00'),
  'scanned': ('Image-only scanned invoice','Northstar Office Supplies','V-001','N/A','INV-5001','4000.00','720.00','4720.00'),
+ 'receipt-ok': ('Receipt match - 4 components','Meridian Equipment','V-005','PO-5100','INV-5101','4000.00','720.00','4720.00'),
+ 'receipt-excess': ('Receipt mismatch - excess quantity','Meridian Equipment','V-005','PO-5100','INV-5102','9000.00','1620.00','10620.00'),
+ 'receipt-price': ('Receipt mismatch - unit price','Meridian Equipment','V-005','PO-5100','INV-5103','2200.00','396.00','2596.00'),
  'ai-layout': ('Unstructured invoice (AI-assisted)','Cedar Logistics','V-003','PO-1046','INV-6001','1000.00','180.00','1180.00'),
 }
 
@@ -21,6 +24,9 @@ def pdf(case):
     lines=[vendor.upper(),'TAX INVOICE',title,'',f'Invoice Number: {inv}','Invoice Date: 2026-12-29',f'Vendor ID: {vid}',f'Vendor Name: {vendor}',f'PO Number: {po}','Currency: INR','', 'Description: '+('Office stationery' if vid=='V-001' else 'Maintenance services' if vid=='V-002' else 'Logistics services'),f'Subtotal: {subtotal}',f'Tax: {tax}','Discount: 0.00',f'Grand Total: {total}','', 'Payment terms: Net 30','Synthetic test invoice - no actual payment due']
     if case in ('alternate','line-mismatch'):
         lines=['CEDAR LOGISTICS','SERVICE BILL','',f'Bill No = {inv}','Issued On: 29 Dec 2026',f'Supplier Code: {vid}',f'Supplier Name: {vendor}',f'Order Ref: {po}','Billing Currency: INR','', 'ITEM | Freight handling | 2 | 2500.00 | 5000.00','ITEM | Warehouse services | '+('5' if case=='alternate' else '4')+' | 1000.00 | 5000.00','',f'Taxable Value: {subtotal}',f'GST Amount: {tax}',f'Discount Amount: {100 if case=="alternate" else 0}.00',f'Amount Payable: {total}','','Synthetic test invoice - no actual payment due']
+    if case.startswith('receipt-'):
+        qty,price={'receipt-ok':('4','1000.00'),'receipt-excess':('9','1000.00'),'receipt-price':('2','1100.00')}[case]
+        lines.insert(lines.index(f'Subtotal: {subtotal}'),f'ITEM | Equipment component | {qty} | {price} | {subtotal}')
     if case=='ai-layout':
         lines=['CEDAR LOGISTICS','STATEMENT FOR SERVICES RENDERED','','This is invoice INV-6001, issued on 29 December 2026.','Supplier Cedar Logistics is registered as V-003.','Customer purchase order for this service: PO-1046.','All amounts expressed in INR.','','Logistics services provided at INR 1000.00 before tax.','The applied tax is INR 180.00; discount is INR 0.00.','Please remit INR 1180.00 within 30 days.','','Synthetic test document - no payment due']
     return pdf_lines(lines)
