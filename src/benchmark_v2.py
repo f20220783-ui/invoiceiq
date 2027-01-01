@@ -9,7 +9,7 @@ import engine, demo, workflow, benchmark
 def rate(n,d):return round(100*n/d,2) if d else None
 def p95(vals):return round(sorted(vals)[math.ceil(.95*len(vals))-1],2) if vals else None
 def main():
-    out=Path(__file__).parent/'benchmark_v2_results.json';runs=[];old=engine.DB
+    out=Path(__file__).resolve().parent.parent/'results'/'benchmark_v2_results.json';runs=[];old=engine.DB
     with tempfile.TemporaryDirectory() as tmp,patch.dict(os.environ,{'GEMINI_API_KEY':'','OPENAI_API_KEY':'','INVOICEIQ_USERS_JSON':''}):
         def setup(name):
             engine.DB=Path(tmp)/(name+'.sqlite3');engine.init();workflow.init()

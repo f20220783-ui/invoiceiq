@@ -1,11 +1,12 @@
-"""Run with python app.py; optional PyMuPDF/Tesseract/OpenAI integration."""
+"""Run with python src/app.py; optional PyMuPDF/Tesseract/OpenAI integration."""
 import json, os, threading, base64, hmac, re, urllib.request, time, statistics
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlparse, unquote
 import engine, demo, advanced, workflow, controls, ops, integrations
 
-ROOT=Path(__file__).parent
+ROOT=Path(__file__).resolve().parent
+PROJECT_ROOT=ROOT.parent
 MAX=10*1024*1024
 WORKERS=threading.BoundedSemaphore(2)
 COPILOT_WORKERS=threading.BoundedSemaphore(1)
@@ -84,7 +85,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(200);self.send_header('Content-Type','application/octet-stream');self.send_header('Content-Disposition','attachment; filename="invoiceiq-backup.sqlite3"');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data);return
         if p=='/api/policy': return self.send(controls.policy())
         if p=='/api/integrations': return self.send(integrations.snapshot())
-        if p=='/api/email/sample': return self.send((ROOT/'samples'/'example-invoice.eml').read_bytes(),mime='message/rfc822')
+        if p=='/api/email/sample': return self.send((PROJECT_ROOT/'samples'/'example-invoice.eml').read_bytes(),mime='message/rfc822')
         if p=='/api/procurement/template':
             return self.send(b'kind,id,name,status,vendor_id,amount,description,currency\r\nvendor,V-900,Example Vendor,Approved,,,,\r\npo,PO-900,,,V-900,10000,Example supplies,INR\r\n',mime='text/csv; charset=utf-8')
         if p.startswith('/api/communications/export/'):
@@ -105,10 +106,10 @@ class Handler(BaseHTTPRequestHandler):
             attempts=[a for p in payloads for a in p.get('ai_attempts',[])]
             return self.send({'status':'online','process_uptime_seconds':round(time.monotonic()-STARTED),'runs_sampled':len(rows),'processing':sum(r['status']=='Processing' for r in rows),'errors':sum(r['status']=='Error' for r in rows),'reviews':sum(r['status']=='Review' for r in rows),'ai_attempts':len(attempts),'transient_failures':sum(a.get('outcome')=='Transient failure' for a in attempts),'other_ai_failures':sum(a.get('outcome')=='Non-retryable failure' for a in attempts),'median_ms':round(statistics.median(times),2) if times else None,'storage':'SQLite on service filesystem; portable backups, no continuous durability guarantee'})
         if p=='/api/benchmark/v2':
-            file=ROOT/'benchmark_v2_results.json'
+            file=PROJECT_ROOT/'results'/'benchmark_v2_results.json'
             return self.send(json.loads(file.read_text(encoding='utf-8'))) if file.exists() else self.send({'error':'Current benchmark unavailable'},404)
         if p=='/api/benchmark':
-            file=ROOT/'benchmark_results.json'
+            file=PROJECT_ROOT/'results'/'benchmark_results.json'
             return self.send(json.loads(file.read_text(encoding='utf-8'))) if file.exists() else self.send({'error':'Benchmark has not been run'},404)
         if p=='/api/samples': return self.send([{'id':k,'name':v[0]} for k,v in demo.CASES.items()])
         if p.startswith('/sample/'):

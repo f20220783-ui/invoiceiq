@@ -1,4 +1,4 @@
-# Run with: powershell -ExecutionPolicy Bypass -File start-local.ps1
+# Run with: powershell -ExecutionPolicy Bypass -File src/start-local.ps1
 # The API key is never written to a file or echoed; it exists only in this process.
 Set-Location $PSScriptRoot
 $answer = Read-Host 'Enable optional Gemini-assisted extraction? (y/N)'

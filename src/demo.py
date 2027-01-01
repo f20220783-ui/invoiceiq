@@ -22,7 +22,7 @@ CASES={
 
 def pdf(case):
     title,vendor,vid,po,inv,subtotal,tax,total=CASES[case]
-    if case=='scanned': return (Path(__file__).parent/'samples'/'scanned.pdf').read_bytes()
+    if case=='scanned': return (Path(__file__).resolve().parent.parent/'samples'/'scanned.pdf').read_bytes()
     lines=[vendor.upper(),'TAX INVOICE',title,'',f'Invoice Number: {inv}','Invoice Date: 2026-12-29',f'Vendor ID: {vid}',f'Vendor Name: {vendor}',f'PO Number: {po}','Currency: INR','', 'Description: '+('Office stationery' if vid=='V-001' else 'Maintenance services' if vid=='V-002' else 'Logistics services'),f'Subtotal: {subtotal}',f'Tax: {tax}','Discount: 0.00',f'Grand Total: {total}','', 'Payment terms: Net 30','Synthetic test invoice - no actual payment due']
     if case in ('alternate','line-mismatch'):
         lines=['CEDAR LOGISTICS','SERVICE BILL','',f'Bill No = {inv}','Issued On: 29 Dec 2026',f'Supplier Code: {vid}',f'Supplier Name: {vendor}',f'Order Ref: {po}','Billing Currency: INR','', 'ITEM | Freight handling | 2 | 2500.00 | 5000.00','ITEM | Warehouse services | '+('5' if case=='alternate' else '4')+' | 1000.00 | 5000.00','',f'Taxable Value: {subtotal}',f'GST Amount: {tax}',f'Discount Amount: {100 if case=="alternate" else 0}.00',f'Amount Payable: {total}','','Synthetic test invoice - no actual payment due']
@@ -44,6 +44,6 @@ def pdf_lines(lines):
     out.extend(f'trailer\n<< /Size {len(offsets)} /Root 1 0 R >>\nstartxref\n{start}\n%%EOF\n'.encode()); return bytes(out)
 
 if __name__=='__main__':
-    folder=Path(__file__).parent/'samples'; folder.mkdir(exist_ok=True)
+    folder=Path(__file__).resolve().parent.parent/'samples'; folder.mkdir(exist_ok=True)
     for case in CASES:
         if case!='scanned': (folder/(case+'.pdf')).write_bytes(pdf(case))

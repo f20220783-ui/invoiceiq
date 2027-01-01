@@ -8,7 +8,7 @@ fully local demo, not a claim that a mailbox has been connected.
 
 ## Start and rehearse without external services
 
-1. Run `python -m pip install -r requirements.txt` and restart `python app.py`.
+1. Run `python -m pip install -r requirements.txt` and restart `python src/app.py`.
 2. In Automation inbox as Analyst, upload `samples/example-invoice.eml`.
    A real PDF is extracted from the email and processed using the normal pipeline.
 3. Refresh Automation inbox after the run completes. The internal decision alert and
@@ -52,7 +52,7 @@ The inbound API is intentionally scoped: the bearer token cannot access registry
 approvals, documents or dashboards. It is disabled until a token is configured.
 Email identities are not authenticated by InvoiceIQ and must not establish vendor
 identity or payment details. The PDF invoice still goes through every financial
-control. The repository includes an [importable inactive n8n workflow template](n8n-invoiceiq-workflow.json), not mailbox credentials. Activation and secret configuration happen in a protected deployment.
+control. The repository includes an [importable inactive n8n workflow template](../automation/n8n-invoiceiq-workflow.json), not mailbox credentials. Activation and secret configuration happen in a protected deployment.
 
 ## Spreadsheet limits
 
@@ -69,4 +69,4 @@ Internal decision and SLA notifications are persisted in the workspace automatic
 the service checks for later status/escalation changes every 10 seconds. Receipt
 and clarification drafts are manager-gated for manual export. It does not
 automatically send email, verify mailbox identity, or guarantee notification delivery.
-The free cloud instance still needs reliable hosting and durable data storage.
+A protected deployment requires reliable hosting and durable data storage.

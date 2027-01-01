@@ -1,6 +1,6 @@
 # InvoiceIQ — User guide
 
-[Open InvoiceIQ (no login required)](https://invoiceiq.tail8bd6ea.ts.net:10000/) · [Project overview and local installation](README.md) · [Architecture and evaluation](ARCHITECTURE.md) · [Email integration setup](EMAIL_AUTOMATION.md) · [API reference](API.md)
+[Open InvoiceIQ (no login required)](https://invoiceiq.tail8bd6ea.ts.net:10000/) · [Project overview and local installation](../README.md) · [Architecture and evaluation](ARCHITECTURE.md) · [Email integration setup](EMAIL_AUTOMATION.md) · [API reference](API.md)
 
 InvoiceIQ processes supplier invoices, validates extracted data against purchase orders and goods receipts, routes exceptions and approvals, and records the outcome in an audit ledger. It prepares approved invoices for downstream handoff; **it never initiates a payment**.
 
@@ -25,7 +25,7 @@ InvoiceIQ processes supplier invoices, validates extracted data against purchase
 4. Watch the **Execution timeline** complete all eight stages. Open the decision/evidence panel to inspect the source PDF, extracted fields, controls and explanation.
 5. If the Standard invoice was newly approved, run **Resubmitted invoice** to see duplicate prevention. Open **Overview**, **Audit history** and **Financial impact** to see the recorded outcomes.
 
-**Shared ledger:** the public workspace already contains genuine synthetic test runs and is shared across visitors. A prepared invoice may already have been processed, in which case repeat processing can correctly be held or rejected. Existing PO commitments also affect later tests. Use the [What-if simulator](#analytics-reports-and-audit) for repeatable, read-only scenarios. For a fresh independent sequence use a separate local database as described in the [README](README.md#start-in-under-a-minute). Do not reset shared data.
+**Shared ledger:** the public workspace already contains genuine synthetic test runs and is shared across visitors. A prepared invoice may already have been processed, in which case repeat processing can correctly be held or rejected. Existing PO commitments also affect later tests. Use the [What-if simulator](#analytics-reports-and-audit) for repeatable, read-only scenarios. For a fresh independent sequence use a separate local database as described in the [README](../README.md#start-in-under-a-minute). Do not reset shared data.
 
 ## Access and roles
 
@@ -49,7 +49,7 @@ The [public application](https://invoiceiq.tail8bd6ea.ts.net:10000/) is a synthe
 
 - In **Process invoice**, click **Drop invoice PDFs here** to browse or drag a synthetic invoice PDF onto the upload area.
 - The general interface also accepts multiple PDFs into a batch queue; public processing is intentionally single-worker and capped. Wait for a run to complete before submitting another.
-- Alternatively, click **Preview PDF** beside a prepared input to see the document, then **Run sample** to process it. Sample PDFs use the same pipeline as manually uploaded files. [Browse the sample inputs](samples/).
+- Alternatively, click **Preview PDF** beside a prepared input to see the document, then **Run sample** to process it. Sample PDFs use the same pipeline as manually uploaded files. [Browse the sample inputs](../samples/).
 
 ### Read the execution result
 
@@ -129,12 +129,12 @@ The public application intentionally has no mailbox or outbound email credential
 
 ### Option A — Process a saved email without connecting a mailbox
 
-1. Start a protected/local InvoiceIQ instance using the [README](README.md#start-in-under-a-minute).
+1. Start a protected/local InvoiceIQ instance using the [README](../README.md#start-in-under-a-minute).
 2. As Analyst select **Automation inbox**. Click **Run sample email** to process the bundled synthetic email, or **Download sample** and use **Choose file** followed by **Process email** to import the saved .eml.
 3. The saved message must include one or two supported invoice PDF attachments. InvoiceIQ extracts the attachments and subjects each to the same financial checks. Refresh the inbox, then open the resulting run to inspect the evidence.
 4. Repeat the exact email to verify message/attachment idempotency: the existing run identifier is returned, not a second financial commitment.
 
-Sample email: [example-invoice.eml](samples/example-invoice.eml). In the public sandbox it may be downloaded for inspection, but email processing is disabled; extract or use the corresponding synthetic PDF input instead.
+Sample email: [example-invoice.eml](../samples/example-invoice.eml). In the public sandbox it may be downloaded for inspection, but email processing is disabled; extract or use the corresponding synthetic PDF input instead.
 
 ### Option B — Connect a mailbox with n8n
 
@@ -149,7 +149,7 @@ flowchart LR
 
 1. Start an authenticated InvoiceIQ instance and an n8n instance that can reach it. Configure a dedicated synthetic-test mailbox, not a personal or real AP mailbox.
 2. Generate a random token of at least 32 characters and configure it as the **INVOICEIQ_INGEST_TOKEN** secret in InvoiceIQ's protected service environment. Keep it out of Git, workflow exports, URLs and screenshots.
-3. In n8n create a workflow and import [n8n-invoiceiq-workflow.json](n8n-invoiceiq-workflow.json) using **Import JSON** (or build the three nodes manually). Imported workflows are inactive and contain no connection credentials.
+3. In n8n create a workflow and import [n8n-invoiceiq-workflow.json](../automation/n8n-invoiceiq-workflow.json) using **Import JSON** (or build the three nodes manually). Imported workflows are inactive and contain no connection credentials.
 4. Open **Receive synthetic invoice email**. Configure the Email Trigger (IMAP) credential with the dedicated mailbox's supported IMAP authentication method (e.g. a provider-issued app password if applicable), host, TLS port and folder. For Gmail IMAP, use the provider's supported authentication and IMAP configuration. Use **Resolved** format and attachment retrieval. Connect the credential and test privately.
 5. **Select PDF attachments** filters PDF attachments, creates one item per PDF and keeps stable message ID, sender and URL-encoded filename. Preserve these identifiers when retrying.
 6. Open **Forward PDF to InvoiceIQ**. Set HTTP method to **POST**, URL to the protected application's endpoint `https://YOUR-INVOICEIQ-HOST/api/integration/email` (or `http://invoiceiq:8765/api/integration/email` when both containers are on the same private Docker network and the service resolves as invoiceiq). Never use an n8n container's own localhost to reach another container.
@@ -188,7 +188,7 @@ Use **Search workspace** (Ctrl+K) to navigate to a page or locate a run. The sun
 ## Evaluation and system health
 
 - Open **Evaluation** to inspect the decision matrix, field-level exact matches, case results, local latency and one- vs two-worker throughput comparison. Use **Refresh metrics** to update recent processing, errors and current uptime.
-- The bundled offline benchmark contains 42 synthetic initial decisions and 420 labelled field slots with AI disabled; it is not production or live-model accuracy. See [architecture/evaluation methodology](ARCHITECTURE.md#evaluation-and-reproducibility), [extended benchmark JSON](benchmark_v2_results.json) and [original benchmark JSON](benchmark_results.json).
+- The bundled offline benchmark contains 42 synthetic initial decisions and 420 labelled field slots with AI disabled; it is not production or live-model accuracy. See [architecture/evaluation methodology](ARCHITECTURE.md#evaluation-and-reproducibility), [extended benchmark JSON](../results/benchmark_v2_results.json) and [original benchmark JSON](../results/benchmark_results.json).
 - Open **System architecture**, choose an invoice run and select any pipeline stage to see the stage purpose and its recorded execution evidence.
 - The [health endpoint](https://invoiceiq.tail8bd6ea.ts.net:10000/health) confirms current process health only; it does not establish external mailbox/AI readiness or continuous uptime.
 
@@ -206,8 +206,8 @@ Use **Search workspace** (Ctrl+K) to navigate to a page or locate a run. The sun
 
 Public synthetic data are visible to other visitors. Never enter real supplier bank details, company confidential invoices, personal email, credentials or API keys. The sandbox does not execute payments, provide production identity assurance, send external email automatically, guarantee OCR accuracy or guarantee continuous service availability.
 
-In a protected instance, Admin may use **Financial policy → Backup & recovery → Export database backup** to save a consistent SQLite snapshot. Store securely (not encrypted). Restore offline to a new path using [restore_backup.py](restore_backup.py), as described in the [README](README.md). Do not export or attempt to reset shared public data.
+In a protected instance, Admin may use **Financial policy → Backup & recovery → Export database backup** to save a consistent SQLite snapshot. Store securely (not encrypted). Restore offline to a new path using [restore_backup.py](../src/restore_backup.py), as described in the [README](../README.md). Do not export or attempt to reset shared public data.
 
 ---
 
-**Further reading:** [README](README.md) · [Architecture and evaluation](ARCHITECTURE.md) · [Email automation](EMAIL_AUTOMATION.md) · [API reference](API.md) · [Sample inputs](samples/).
+**Further reading:** [README](../README.md) · [Architecture and evaluation](ARCHITECTURE.md) · [Email automation](EMAIL_AUTOMATION.md) · [API reference](API.md) · [Sample inputs](../samples/).

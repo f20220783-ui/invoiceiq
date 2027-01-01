@@ -22,7 +22,7 @@ flowchart LR
 The app is a Python HTTP service with server-side financial validation, SQLite transactions, a responsive JavaScript UI and optional extraction provider. The original PDF and evidence are preserved with each run. AI cannot approve an invoice. Exact duplicates are blocked; near matches are held for explicit review. Approval rechecks current PO commitment and receipt limits.
 
 ## Evaluation and reproducibility
-Run `python benchmark_v2.py` from the repository in an isolated test environment (Windows OCR is used for the scanned fixture; results vary by OS). The bundled dated JSON is the measured offline run, not a forecast. The earlier 36-run benchmark remains accessible for historical comparison.
+Run `python src/benchmark_v2.py` from the repository in an isolated test environment (Windows OCR is used for the scanned fixture; results vary by OS). The bundled dated JSON is the measured offline run, not a forecast. The earlier 36-run benchmark remains accessible for historical comparison.
 
 | Metric | Offline synthetic result |
 |---|---:|
@@ -47,8 +47,20 @@ Live public instance: https://invoiceiq.tail8bd6ea.ts.net:10000/. This isolated 
 
 ## Technical references
 - [USER_GUIDE.md](USER_GUIDE.md): application operation, financial controls, approvals, reports and email automation.
-- README.md: setup, policies and limitations.
-- API.md: route and request reference.
-- benchmark_v2_results.json: case-level and field-level results.
-- test_http.py: end-to-end temporary-service checks.
+- [README.md](../README.md): setup, policies and limitations.
+- [API.md](API.md): route and request reference.
+- [benchmark_v2_results.json](../results/benchmark_v2_results.json): case-level and field-level results.
+- [test_http.py](../src/test_http.py): end-to-end temporary-service checks.
 - Evaluation page: reproducible benchmark and current-process operational metrics.
+
+## Configuration and operational controls
+
+- `HOST` and `PORT` configure the HTTP listener; `INVOICEIQ_DB` points to SQLite. Persist the Docker volume at `/data` and use HTTPS at the host.
+- `DEMO_PASSWORD` enables HTTP Basic authentication (username `demo`). Optional `INVOICEIQ_USERS_JSON` maps named logins to fixed roles and salted PBKDF2-HMAC-SHA256 hashes. Generate account entries interactively using `python src/create_account.py`; keep the combined JSON exclusively in secret configuration. Sessions expire after eight hours or service restart. Alternatively configure unique role secrets `INVOICEIQ_ROLE_ANALYST`, `INVOICEIQ_ROLE_MANAGER`, `INVOICEIQ_ROLE_AUDITOR` and `INVOICEIQ_ROLE_ADMIN` for gated role switching.
+- Optional model-assisted extraction uses `GEMINI_API_KEY` and `GEMINI_MODEL` (default `gemini-3.5-flash-lite`) or an explicitly configured `OPENAI_API_KEY`. Provider availability and quota vary. Model-assisted evidence requires human confirmation; financial decisions remain deterministic.
+- `INVOICEIQ_INGEST_TOKEN` enables the scoped email attachment route. Configure a dedicated mailbox and n8n using [EMAIL_AUTOMATION.md](EMAIL_AUTOMATION.md).
+- `INVOICEIQ_RETENTION_REVIEW_DAYS` defaults to 90 (range 30–3650); this prompts retention review without automatic audit deletion. Backups are unencrypted and must be protected. Restore a trusted snapshot offline into a new path using `python src/restore_backup.py` (see its usage); set `INVOICEIQ_DB` before restarting.
+- Default approval bands: below INR 25,000 eligible for auto-approval; INR 25,000–49,999.99 manager approval; INR 50,000 or more analyst then manager sign-off. Corrections and confirmed evidence require manager sign-off. The final transaction rechecks duplicate, PO, vendor, capacity and receipt limits.
+- Default near-duplicate screening compares up to 500 approved same-vendor invoices in the same currency (85% identifier similarity, 2% amount difference, 7-day window). Policy changes are versioned and new runs pin their policy version. Mandatory financial controls cannot be bypassed.
+- Transient AI errors receive up to three attempts with bounded backoff; failed/interrupted runs may be retried by an analyst up to twice per chain. SLA escalation is recorded after 24 hours while the process runs; no automatic approval or payments.
+- Use an isolated database for repeatable testing. Previously deployed instances using the former flat layout must rebuild the Docker image before adopting the reorganized source; the public wrapper is now located at `src/public_demo.py` and its isolated database must remain at `/demo-data/demo.sqlite3`. Never mount the protected database into the public sandbox.

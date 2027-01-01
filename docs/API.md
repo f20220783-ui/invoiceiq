@@ -2,7 +2,7 @@
 
 For application workflows and examples, see the [InvoiceIQ user guide](USER_GUIDE.md). The protected deployment supports authenticated integration routes; the public sandbox disables credentialed intake and administrative writes.
 
-Automation routes (see EMAIL_AUTOMATION.md):
+Automation routes (see [EMAIL_AUTOMATION.md](EMAIL_AUTOMATION.md)):
 
 | Method | Path | Purpose |
 |---|---|---|

@@ -18,7 +18,7 @@ def make_pdf(layout,fields,variant=''):
     lines+=['','Synthetic test document - no payment due']; return demo.pdf_lines(lines)
 
 def main():
-    output=Path(__file__).parent/'benchmark_results.json'; results=[]; old=engine.DB
+    output=Path(__file__).resolve().parent.parent/'results'/'benchmark_results.json'; results=[]; old=engine.DB
     with tempfile.TemporaryDirectory() as folder:
         def setup(name): engine.DB=Path(folder)/(name+'.db'); engine.init()
         def evaluate(name,layout,pdf_data,expected,truth=None):
