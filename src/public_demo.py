@@ -24,7 +24,7 @@ DISABLED_POST = {
     '/api/communications/approve', '/api/auth/login', '/api/auth/logout',
 }
 DISABLED_GET = {'/api/backup'}
-NOTICE = b'''<div role="note" style="padding:12px 16px;margin-bottom:16px;border:1px solid #8887;border-radius:12px;font-size:13px;line-height:1.55"><strong>Public sandbox &middot; synthetic data only.</strong> All records and uploaded PDFs are visible to other demo visitors. Use prepared examples or non-confidential test invoices only (2 MB maximum). Live Gmail, external AI, policy changes, registry changes and database export are disabled here; the separate protected workspace retains those capabilities.</div>'''
+NOTICE = b'''<p id="public-upload-notice" role="note" class="muted" style="margin:10px 0 0;font-size:12px;line-height:1.5"><strong>Demo workspace.</strong> Upload non-confidential test invoices only (2 MB each). Documents and processing history are visible to other visitors.</p>'''
 BASE_ROLE = workflow.role_for
 
 
@@ -65,7 +65,13 @@ class DemoHandler(app.Handler):
             return self.send({'error': 'Export is disabled in the shared public sandbox.'}, 403)
         if path == '/':
             html = (app.ROOT / 'index.html').read_bytes()
-            html = html.replace(b'<main class="main">', b'<main class="main">' + NOTICE, 1)
+            upload_marker = b'<input type="file" id="file" accept="application/pdf" hidden>'
+            if upload_marker in html:
+                html = html.replace(upload_marker, upload_marker + NOTICE, 1)
+            else:
+                # Keep the disclosure visible if a future UI changes the upload markup.
+                html = html.replace(b'<main class="main">', b'<main class="main">' + NOTICE, 1)
+            html = html.replace(b'10 MB', b'2 MB').replace(b'f.size>10*1024*1024', b'f.size>2*1024*1024')
             return self.send(html, mime='text/html; charset=utf-8')
         return super().do_GET()
 
