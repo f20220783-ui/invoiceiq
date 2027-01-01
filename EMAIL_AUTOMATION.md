@@ -1,5 +1,7 @@
 # InvoiceIQ automation inbox
 
+For a step-by-step walkthrough of the interface, role permissions, and public/protected deployment differences, see the [user guide — email automation and notifications](USER_GUIDE.md#email-automation-and-notifications).
+
 The existing application accepts mailbox attachments through an intake-only HTTP API,
 or accepts a saved RFC822 email (.eml) directly in Automation inbox. The latter is a
 fully local demo, not a claim that a mailbox has been connected.
@@ -50,7 +52,7 @@ The inbound API is intentionally scoped: the bearer token cannot access registry
 approvals, documents or dashboards. It is disabled until a token is configured.
 Email identities are not authenticated by InvoiceIQ and must not establish vendor
 identity or payment details. The PDF invoice still goes through every financial
-control. No mailbox credentials or external workflow are included or activated.
+control. The repository includes an [importable inactive n8n workflow template](n8n-invoiceiq-workflow.json), not mailbox credentials. Activation and secret configuration happen in a protected deployment.
 
 ## Spreadsheet limits
 
