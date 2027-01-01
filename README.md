@@ -2,6 +2,8 @@
 
 **Live application (no login required):** https://invoiceiq.tail8bd6ea.ts.net:10000/
 
+**[User guide / quick start](USER_GUIDE.md)** — [process invoices](USER_GUIDE.md#invoice-processing-and-evidence), [test financial controls](USER_GUIDE.md#financial-validation-scenarios), [approvals and exceptions](USER_GUIDE.md#exception-resolution-and-approval), [email automation](USER_GUIDE.md#email-automation-and-notifications), and [analytics and reports](USER_GUIDE.md#analytics-reports-and-audit).
+
 The public instance uses an isolated synthetic ledger and rules-first extraction. Upload only non-confidential test PDFs (2 MB maximum). Live Gmail/n8n ingestion, external AI credentials and administrative changes remain in the separate authenticated workspace. Earlier Render deployment notes below are retained as historical context.
 
 
