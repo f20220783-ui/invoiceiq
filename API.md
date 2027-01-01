@@ -1,4 +1,17 @@
 # API reference
+
+Automation routes (see EMAIL_AUTOMATION.md):
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | /api/integrations | Recent linked email runs and communication queue |
+| POST | /api/email/upload | Analyst-only raw .eml intake (1–2 PDFs) |
+| POST | /api/integration/email | Raw PDF, intake-only bearer token, X-Sender / X-Message-ID / X-Filename headers |
+| POST | /api/communications/approve | Manager approval of a vendor draft; id and note |
+| GET | /api/communications/export/{id} | Manager-only approved RFC822 draft |
+| GET | /api/procurement/template | CSV headers and examples |
+| POST | /api/procurement/preview | Admin-only raw CSV/XLSX, X-Filename; no writes |
+| POST | /api/procurement/import | Admin-only atomic create-only import, X-Filename |
 All application routes require the configured demo gateway or optional named authentication. Named users have fixed roles. The health route is public and does not establish readiness of external integrations. JSON POST bodies use application/json unless specified. The original PDF is returned through authenticated document/evidence routes.
 
 | Method | Path | Purpose |

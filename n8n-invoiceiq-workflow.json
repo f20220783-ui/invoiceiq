@@ -1,0 +1,107 @@
+{
+  "name": "InvoiceIQ - synthetic email intake",
+  "nodes": [
+    {
+      "parameters": {
+        "mailbox": "INBOX",
+        "postProcessAction": "nothing",
+        "downloadAttachments": true,
+        "format": "resolved",
+        "options": {}
+      },
+      "id": "29bce609-0cd6-4265-bb79-6c02efdbca59",
+      "name": "Receive synthetic invoice email",
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = [];\nfor (const [i, item] of $input.all().entries()) {\n  const m = item.json;\n  const mid = String(m.messageId || m.messageID || m.headers?.['message-id'] || '').trim();\n  let sender = m.from?.value?.length === 1 ? m.from.value[0].address : (typeof m.from === 'string' ? m.from : '');\n  sender = String(sender || '').trim();\n  const match = sender.match(/<([^<>]+)>$/);\n  if (match) sender = match[1];\n  if (!mid || !/^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$/.test(sender)) throw new Error('Missing stable Message-ID or single sender; inspect trigger output.');\n  for (const attachment of Object.values(item.binary || {})) {\n    const filename = attachment.fileName || 'invoice.pdf';\n    if (attachment.mimeType !== 'application/pdf' && !filename.toLowerCase().endsWith('.pdf')) continue;\n    out.push({json:{messageId:mid,sender,filename:encodeURIComponent(filename)},binary:{data:attachment},pairedItem:{item:i}});\n  }\n}\nreturn out;"
+      },
+      "id": "9a02c455-a3bf-4945-9c5e-9a6a92c6325a",
+      "name": "Select PDF attachments",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://invoiceiq:8765/api/integration/email",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Sender",
+              "value": "={{ $json.sender }}"
+            },
+            {
+              "name": "X-Message-ID",
+              "value": "={{ $json.messageId }}"
+            },
+            {
+              "name": "X-Filename",
+              "value": "={{ $json.filename }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/pdf"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "13cac10b-1147-449e-9343-d6522f2ab70b",
+      "name": "Forward PDF to InvoiceIQ",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        520,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Receive synthetic invoice email": {
+      "main": [
+        [
+          {
+            "node": "Select PDF attachments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select PDF attachments": {
+      "main": [
+        [
+          {
+            "node": "Forward PDF to InvoiceIQ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

@@ -1,5 +1,9 @@
 # InvoiceIQ — AP automation case study
 
+**Automation inbox:** email PDF intake, token-scoped n8n attachment endpoint,
+internal decision/SLA notifications, manager-approved vendor drafts, and atomic
+CSV/XLSX procurement import. See [EMAIL_AUTOMATION.md](EMAIL_AUTOMATION.md).
+
 An invoice-to-decision prototype for Zamp's PS-1. It stores real PDF inputs and executes actual financial checks against a synthetic procurement registry. No payment is initiated. Not a production financial system.
 
 ## Start in under a minute

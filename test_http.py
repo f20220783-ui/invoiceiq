@@ -17,12 +17,13 @@ class HTTPTests(unittest.TestCase):
         self.cookies=http.cookiejar.CookieJar();self.client=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.cookies))
     def tearDown(self):
         self.server.shutdown();self.server.server_close();self.thread.join();engine.DB=self.previous;self.env.stop();self.tmp.cleanup()
-    def call(self,path,body=None,expected=200,gateway=True,raw=False):
+    def call(self,path,body=None,expected=200,gateway=True,raw=False,extra_headers=None):
         headers={'Authorization':'Basic '+base64.b64encode(b'demo:test-gateway-only').decode()} if gateway else {}
         if body is not None:
             if isinstance(body,bytes):data=body;headers['Content-Type']='application/pdf'
             else:data=json.dumps(body).encode();headers['Content-Type']='application/json'
         else:data=None
+        headers.update(extra_headers or {})
         req=urllib.request.Request(self.url+path,data=data,headers=headers)
         try:
             with self.client.open(req,timeout=20) as r:status=r.status;result=r.read()
@@ -57,4 +58,20 @@ class HTTPTests(unittest.TestCase):
             self.call('/api/workflow/role',{'role':'admin'},expected=403)
             self.call('/api/backup',expected=403)
             self.call('/api/auth/logout',{});self.call('/api/dashboard',expected=401)
+    def test_automation_routes(self):
+        import demo
+        token='synthetic-test-token-0123456789-abcdef'
+        headers={'Authorization':'Bearer '+token,'X-Filename':'invoice.pdf','X-Sender':'vendor@example.com','X-Message-ID':'test-123'}
+        with patch.dict(os.environ,{'INVOICEIQ_INGEST_TOKEN':token}):
+            self.call('/api/integration/email',demo.pdf('happy'),gateway=False,expected=401)
+            r=self.call('/api/integration/email',demo.pdf('happy'),gateway=False,extra_headers=headers,expected=202)['runs'][0]
+            self.assertEqual(self.wait_run(r['id'])['status'],'Approved')
+            r2=self.call('/api/integration/email',demo.pdf('happy'),gateway=False,extra_headers=headers,expected=202)['runs'][0]
+            self.assertEqual(r2,{'id':r['id'],'new':False})
+        self.assertEqual(len(self.call('/api/integrations')['mail']),1)
+        csv=b'kind,id,name,status,vendor_id,amount,description,currency\nvendor,V-900,Example Vendor,Approved,,,,\n'
+        self.call('/api/procurement/import',csv,extra_headers={'X-Filename':'registry.csv'},expected=403)
+        self.call('/api/workflow/role',{'role':'admin'})
+        self.assertEqual(self.call('/api/procurement/preview',csv,extra_headers={'X-Filename':'registry.csv'})['count'],1)
+        self.assertEqual(self.call('/api/procurement/import',csv,extra_headers={'X-Filename':'registry.csv'})['count'],1)
 if __name__=='__main__':unittest.main()

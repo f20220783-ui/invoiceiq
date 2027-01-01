@@ -33,6 +33,8 @@ def init():
         CREATE TABLE IF NOT EXISTS readiness(run_id INTEGER PRIMARY KEY,actor TEXT NOT NULL,note TEXT NOT NULL,created TEXT DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(run_id) REFERENCES runs(id));
         CREATE TABLE IF NOT EXISTS revisions(old_id INTEGER UNIQUE,new_id INTEGER UNIQUE,actor TEXT,note TEXT,created TEXT DEFAULT CURRENT_TIMESTAMP);""")
         ops.init(c)
+        import integrations
+        integrations.init(c)
 def audit(c,rid,actor,action,note,before=None,after=None):
     c.execute('INSERT INTO workflow_audit(run_id,actor,action,note,before_json,after_json) VALUES(?,?,?,?,?,?)',(rid,ops.actor(actor),action,note,json.dumps(before) if before is not None else None,json.dumps(after) if after is not None else None))
 def note_for(obj):

@@ -1,0 +1,41 @@
+From: northstar@example.com
+To: accounts-payable@example.com
+Subject: Synthetic invoice for validation
+Message-ID: <synthetic-invoice-demo-001@example.com>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============0998298609374737246=="
+
+--===============0998298609374737246==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Synthetic test invoice attached. No actual payment is requested.
+
+--===============0998298609374737246==
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="standard-invoice.pdf"
+MIME-Version: 1.0
+
+JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2Jq
+CjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2Jq
+CjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA1OTUg
+ODQyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVudHMgNSAw
+IFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNl
+Rm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggNTQ3ID4+CnN0cmVh
+bQpCVCAvRjEgMTUgVGYgNTUgNzgwIFRkIDIyIFRMCihOT1JUSFNUQVIgT0ZGSUNFIFNVUFBMSUVT
+KSBUaiBUKgooVEFYIElOVk9JQ0UpIFRqIFQqCihTdGFuZGFyZCBpbnZvaWNlKSBUaiBUKgooKSBU
+aiBUKgooSW52b2ljZSBOdW1iZXI6IElOVi0xMDAxKSBUaiBUKgooSW52b2ljZSBEYXRlOiAyMDI2
+LTEyLTI5KSBUaiBUKgooVmVuZG9yIElEOiBWLTAwMSkgVGogVCoKKFZlbmRvciBOYW1lOiBOb3J0
+aHN0YXIgT2ZmaWNlIFN1cHBsaWVzKSBUaiBUKgooUE8gTnVtYmVyOiBQTy0xMDQyKSBUaiBUKgoo
+Q3VycmVuY3k6IElOUikgVGogVCoKKCkgVGogVCoKKERlc2NyaXB0aW9uOiBPZmZpY2Ugc3RhdGlv
+bmVyeSkgVGogVCoKKFN1YnRvdGFsOiA4MDAwLjAwKSBUaiBUKgooVGF4OiAxNDQwLjAwKSBUaiBU
+KgooRGlzY291bnQ6IDAuMDApIFRqIFQqCihHcmFuZCBUb3RhbDogOTQ0MC4wMCkgVGogVCoKKCkg
+VGogVCoKKFBheW1lbnQgdGVybXM6IE5ldCAzMCkgVGogVCoKKFN5bnRoZXRpYyB0ZXN0IGludm9p
+Y2UgLSBubyBhY3R1YWwgcGF5bWVudCBkdWUpIFRqIFQqCkVUCmVuZHN0cmVhbQplbmRvYmoKeHJl
+ZgowIDYKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDA5IDAwMDAwIG4gCjAwMDAwMDAwNTgg
+MDAwMDAgbiAKMDAwMDAwMDExNSAwMDAwMCBuIAowMDAwMDAwMjQxIDAwMDAwIG4gCjAwMDAwMDAz
+MTEgMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSA2IC9Sb290IDEgMCBSID4+CnN0YXJ0eHJlZgo5
+MDkKJSVFT0YK
+
+--===============0998298609374737246==--

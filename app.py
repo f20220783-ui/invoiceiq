@@ -3,7 +3,7 @@ import json, os, threading, base64, hmac, re, urllib.request, time, statistics
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlparse, unquote
-import engine, demo, advanced, workflow, controls, ops
+import engine, demo, advanced, workflow, controls, ops, integrations
 
 ROOT=Path(__file__).parent
 MAX=10*1024*1024
@@ -83,6 +83,14 @@ class Handler(BaseHTTPRequestHandler):
             except RuntimeError:return self.send({'error':'Backup unavailable'},503)
             self.send_response(200);self.send_header('Content-Type','application/octet-stream');self.send_header('Content-Disposition','attachment; filename="invoiceiq-backup.sqlite3"');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data);return
         if p=='/api/policy': return self.send(controls.policy())
+        if p=='/api/integrations': return self.send(integrations.snapshot())
+        if p=='/api/email/sample': return self.send((ROOT/'samples'/'example-invoice.eml').read_bytes(),mime='message/rfc822')
+        if p=='/api/procurement/template':
+            return self.send(b'kind,id,name,status,vendor_id,amount,description,currency\r\nvendor,V-900,Example Vendor,Approved,,,,\r\npo,PO-900,,,V-900,10000,Example supplies,INR\r\n',mime='text/csv; charset=utf-8')
+        if p.startswith('/api/communications/export/'):
+            try: return self.send(integrations.export_notice(workflow.role_for(self.headers),int(p.rsplit('/',1)[-1])),mime='message/rfc822')
+            except PermissionError as e: return self.send({'error':str(e)},403)
+            except (ValueError,TypeError) as e: return self.send({'error':str(e)},400)
         if p=='/api/dashboard': return self.send(engine.dashboard())
         if p=='/api/intelligence': return self.send(intelligence())
         if p=='/api/workflow': return self.send(workflow.snapshot(workflow.role_for(self.headers)))
@@ -120,6 +128,16 @@ class Handler(BaseHTTPRequestHandler):
         return self.send({'error':'Not found'},404)
     def do_POST(self):
         p=urlparse(self.path).path
+        if p=='/api/integration/email':
+            token=os.getenv('INVOICEIQ_INGEST_TOKEN','')
+            if len(token)<32 or not hmac.compare_digest(self.headers.get('Authorization',''),'Bearer '+token):
+                return self.send({'error':'Integration token required'},401)
+            try:
+                n=int(self.headers.get('Content-Length',0))
+                if not 0<n<=MAX: raise ValueError('PDF must be at most 10 MB')
+                pdf=integrations.attachment(unquote(self.headers.get('X-Filename','invoice.pdf')),self.rfile.read(n))
+                return self.enqueue_email(self.headers.get('X-Sender',''),self.headers.get('X-Message-ID',''),[pdf],'n8n')
+            except (ValueError,TypeError) as e: return self.send({'error':str(e)},400)
         if not self.authorized(): return
         if self.headers.get('Sec-Fetch-Site')=='cross-site':return self.send({'error':'Cross-site request denied'},403)
         if p=='/api/auth/login':
@@ -135,6 +153,21 @@ class Handler(BaseHTTPRequestHandler):
         if ops.named() and not who:return self.send({'error':'Sign in required'},401)
         ops.ACTOR.set(who['name'] if who else None)
         role=workflow.role_for(self.headers)
+        if p in ('/api/email/upload','/api/procurement/preview','/api/procurement/import','/api/communications/approve'):
+            try:
+                permission='intake' if p=='/api/email/upload' else 'manager_signoff' if p=='/api/communications/approve' else 'registry'
+                workflow.require(role,permission)
+                limit=integrations.MAX_MAIL if p=='/api/email/upload' else 4000 if p=='/api/communications/approve' else integrations.MAX_SHEET
+                n=int(self.headers.get('Content-Length',0))
+                if not 0<n<=limit: raise ValueError('Invalid request size')
+                raw=self.rfile.read(n)
+                if p=='/api/email/upload':
+                    sender,mid,pdfs=integrations.parse_email(raw)
+                    return self.enqueue_email(sender,mid,pdfs,'eml')
+                if p=='/api/communications/approve': return self.send(integrations.approve_notice(role,json.loads(raw)))
+                return self.send(integrations.import_sheet(role,raw,unquote(self.headers.get('X-Filename','')),p.endswith('/import')))
+            except PermissionError as e: return self.send({'error':str(e)},403)
+            except (ValueError,TypeError,KeyError,AttributeError) as e: return self.send({'error':str(e)},400)
         if p.startswith('/api/workflow/'):
             try:
                 n=int(self.headers.get('Content-Length',0))
@@ -205,9 +238,33 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             WORKERS.release(); raise
         def worker():
-            try: engine.run(rid,workflow=True)
+            try:
+                engine.run(rid,workflow=True)
+                integrations.sync()
             finally: WORKERS.release()
         threading.Thread(target=worker,daemon=True).start(); return self.send({'id':rid},202)
+
+    def enqueue_email(self,sender,mid,pdfs,channel):
+        reserved=0
+        for _ in pdfs:
+            if not WORKERS.acquire(blocking=False):
+                for _ in range(reserved): WORKERS.release()
+                return self.send({'error':'Processing capacity reached; retry email'},429)
+            reserved+=1
+        try: results=integrations.ingest(sender,mid,pdfs,channel)
+        except Exception:
+            for _ in range(reserved): WORKERS.release()
+            raise
+        for item in results:
+            if not item['new']:
+                WORKERS.release();continue
+            def worker(rid=item['id']):
+                try:
+                    engine.run(rid,workflow=True)
+                    integrations.sync()
+                finally: WORKERS.release()
+            threading.Thread(target=worker,daemon=True).start()
+        return self.send({'runs':results},202)
 
     def auth_cookie(self,token,age):
         data=b'{"ok":true}';self.send_response(200);self.send_header('Content-Type','application/json');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(data)));self.send_header('Set-Cookie','iq_user='+token+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+str(age)+('; Secure' if self.headers.get('X-Forwarded-Proto')=='https' else ''));self.end_headers();self.wfile.write(data)
@@ -219,4 +276,4 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(401); self.send_header('WWW-Authenticate','Basic realm="InvoiceIQ demo"'); self.send_header('Content-Length','0'); self.end_headers(); return False
 
 if __name__=='__main__':
-    ops.users(); engine.init(); workflow.init(); controls.recover_interrupted(); threading.Thread(target=ops.worker,daemon=True).start(); port=int(os.getenv('PORT','8765')); host=os.getenv('HOST','127.0.0.1'); print(f'InvoiceIQ running at http://{host}:{port}',flush=True); ThreadingHTTPServer((host,port),Handler).serve_forever()
+    ops.users(); engine.init(); workflow.init(); controls.recover_interrupted(); threading.Thread(target=ops.worker,daemon=True).start(); threading.Thread(target=integrations.worker,daemon=True).start(); port=int(os.getenv('PORT','8765')); host=os.getenv('HOST','127.0.0.1'); print(f'InvoiceIQ running at http://{host}:{port}',flush=True); ThreadingHTTPServer((host,port),Handler).serve_forever()

@@ -391,5 +391,71 @@ async function evaluationV2(){const e=$('evaluation');e.innerHTML='<div class="c
 <div class="card adv-section"><div class="wf-toolbar"><h2>Case-level validation</h2><a class="btn secondary" href="/api/benchmark" target="_blank">Original benchmark ↗</a></div><p class="muted">${esc(b.dataset)}</p><div class="tablewrap"><table><thead><tr><th>Scenario</th><th>Expected</th><th>Actual</th><th>Fields</th><th>Latency</th><th>Result</th></tr></thead><tbody>${b.runs.map(r=>`<tr><td>${esc(r.case.replaceAll('_',' '))}</td><td>${esc(r.expected)}</td><td>${esc(r.actual)}</td><td>${r.field_correct}/${r.field_expected}</td><td>${r.elapsed_ms} ms</td><td>${r.pass?'Passed':'Mismatch'}</td></tr>`).join('')}</tbody></table></div></div>`}catch(err){e.innerHTML='<div class="notice">'+esc(err.message)+'</div>'}}
 const evalPreviousShow=show;show=function(k){evalPreviousShow(k);if(k==='evaluation')evaluationV2()};document.querySelector('[data-page="evaluation"]').onclick=()=>show('evaluation');
 
+labels.integrations=['Automation inbox','Email intake, notification review and procurement import.'];
+pageNames.integrations='Automation inbox';
+const intakeNav=document.createElement('button');
+intakeNav.dataset.page='integrations';
+intakeNav.innerHTML='<span class="nav-ico" aria-hidden="true">✉</span>Automation inbox';
+wfNav.querySelector('[data-page="process"]').insertAdjacentElement('afterend',intakeNav);
+intakeNav.onclick=()=>show('integrations');
+document.querySelector('main').insertAdjacentHTML('beforeend','<section id="integrations" class="hidden"></section>');
+let intakeSheet=null;
+async function integrationsPage(){
+  const panel=$('integrations');
+  if(panel.classList.contains('hidden'))return;
+  try{
+    const [x,w]=await Promise.all([api('/api/integrations'),api('/api/workflow')]);
+    wfData=w;wfUpdateRole();
+    const canIntake=w.permissions.includes('intake'),canImport=w.permissions.includes('registry'),canApprove=w.permissions.includes('manager_signoff');
+    const drafts=x.notices.filter(n=>n.status==='Draft').length;
+    const internal=x.notices.filter(n=>n.audience==='Internal').length;
+    panel.innerHTML='<div class="wf-grid">'+advMetric('Email attachments',x.mail.length,'Latest 100 linked runs')+advMetric('Vendor drafts',drafts,'Manager review required')+advMetric('Internal alerts',internal,'Latest 200 communications')+'</div>'+
+      '<div class="card adv-section"><div class="wf-toolbar"><div><h2>Email intake</h2><p class="muted">Import a saved .eml message with one or two invoice PDFs. The same extraction, matching and approval controls are used.</p></div><span class="wf-badge">'+(x.webhook_enabled?'Webhook configured':'Webhook not configured')+'</span></div>'+
+      (canIntake?'<div class="wf-actions"><input id="mail-file" type="file" accept=".eml,message/rfc822"><button id="mail-submit" class="btn">Process email</button><button id="mail-demo" class="btn secondary">Run sample email</button><a class="btn secondary" href="/api/email/sample" download="example-invoice.eml">Download sample</a></div>':'<p class="muted">Analyst access required to import email.</p>')+
+      '<p class="muted">n8n can forward attachments using the authenticated integration endpoint; a mailbox connection must be configured separately. No automatic outbound email.</p>'+
+      '<div class="tablewrap"><table><thead><tr><th>Invoice</th><th>Sender (unverified)</th><th>Channel</th><th>Decision</th><th>Received</th></tr></thead><tbody>'+x.mail.map(r=>'<tr><td><button class="btn secondary" onclick="openRun('+r.run_id+')">#'+r.run_id+' · '+esc(r.filename)+'</button></td><td>'+esc(r.sender)+'</td><td>'+esc(r.channel)+'</td><td>'+badge(r.status)+'</td><td>'+esc(r.created)+'</td></tr>').join('')+'</tbody></table></div>'+(x.mail.length?'':'<p class="wf-empty">No email attachments received yet.</p>')+'</div>'+
+      '<div class="card adv-section"><div class="wf-toolbar"><div><h2>Communications queue</h2><p class="muted">Internal alerts are recorded automatically. Vendor drafts are never sent automatically; managers can approve and download them for manual sending.</p></div><button class="btn secondary" id="int-refresh">Refresh</button></div><div class="tablewrap"><table><thead><tr><th>Run</th><th>Message</th><th>Recipient</th><th>Status</th><th>Action</th></tr></thead><tbody>'+x.notices.map(n=>'<tr><td><button class="btn secondary" onclick="openRun('+n.run_id+')">#'+n.run_id+'</button></td><td><strong>'+esc(n.subject)+'</strong><div class="muted">'+esc(n.body)+'</div></td><td>'+esc(n.recipient)+'</td><td>'+wfBadge(n.status)+'</td><td>'+(canApprove&&n.status==='Draft'?'<button class="btn secondary" data-notice="'+n.id+'">Review draft</button>':canApprove&&n.status==='Approved for manual send'?'<button class="btn secondary" data-export="'+n.id+'">Export .eml</button>':'—')+'</td></tr>').join('')+'</tbody></table></div>'+(x.notices.length?'':'<p class="wf-empty">No communications recorded yet.</p>')+'</div>'+
+      '<div class="card adv-section"><div class="wf-toolbar"><div><h2>Procurement spreadsheet import</h2><p class="muted">CSV or Excel (.xlsx). Preview all records before committing. Create-only; existing records cannot be overwritten.</p></div><a class="btn secondary" href="/api/procurement/template" download="procurement-template.csv">Download template</a></div>'+
+      (canImport?'<div class="wf-actions"><input id="proc-file" type="file" accept=".csv,.xlsx"><button id="proc-preview" class="btn secondary">Validate & preview</button></div><div id="proc-results"></div>':'<p class="muted">Procurement Admin access is required to import records.</p>')+'</div>';
+    $('int-refresh').onclick=integrationsPage;
+    if(canIntake)$('mail-submit').onclick=async()=>{
+      const f=$('mail-file').files[0];if(!f)return fail(Error('Select an .eml email file'));
+      $('mail-submit').disabled=true;
+      try{const r=await api('/api/email/upload',{method:'POST',body:f});await integrationsPage();if(r.runs.length===1)await openRun(r.runs[0].id)}
+      catch(e){fail(e);if($('mail-submit'))$('mail-submit').disabled=false}
+    };
+    if(canIntake)$('mail-demo').onclick=async()=>{
+      $('mail-demo').disabled=true;
+      try{const s=await fetch('/api/email/sample');if(!s.ok)throw Error('Sample unavailable');const r=await api('/api/email/upload',{method:'POST',body:await s.blob()});await integrationsPage();await openRun(r.runs[0].id)}
+      catch(e){fail(e);if($('mail-demo'))$('mail-demo').disabled=false}
+    };
+    panel.querySelectorAll('[data-notice]').forEach(b=>b.onclick=()=>{
+      const n=x.notices.find(a=>a.id===+b.dataset.notice);
+      wfModal('Review vendor communication','<p><strong>To:</strong> '+esc(n.recipient)+'</p><p><strong>'+esc(n.subject)+'</strong></p><p>'+esc(n.body)+'</p><p class="muted">Verify the recipient against trusted vendor records before approval. This only enables manual export, not sending.</p>'+wfNote(),async()=>{await api('/api/communications/approve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:n.id,note:$('wf-note').value})});await integrationsPage()},'Approve for manual sending');
+    });
+    panel.querySelectorAll('[data-export]').forEach(b=>b.onclick=async()=>{
+      try{const r=await fetch('/api/communications/export/'+b.dataset.export);if(!r.ok)throw Error((await r.json()).error);const url=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=url;a.download='invoiceiq-draft-'+b.dataset.export+'.eml';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){fail(e)}
+    });
+    if(canImport){
+      $('proc-file').onchange=()=>{intakeSheet=null;$('proc-results').innerHTML=''};
+      $('proc-preview').onclick=async()=>{
+        const f=$('proc-file').files[0];if(!f)return fail(Error('Select a CSV or XLSX file'));
+        intakeSheet=null;$('proc-preview').disabled=true;
+        try{
+          const r=await api('/api/procurement/preview',{method:'POST',headers:{'X-Filename':encodeURIComponent(f.name)},body:f});
+          intakeSheet=f;
+          $('proc-results').innerHTML='<p class="muted">'+r.count+' validated records. No records have been written.</p><div class="tablewrap"><table><thead><tr><th>Kind</th><th>ID</th><th>Details</th></tr></thead><tbody>'+r.records.map(v=>'<tr><td>'+esc(v.kind)+'</td><td>'+esc(v.id)+'</td><td>'+esc(v.name||v.vendor_id)+' · '+esc(v.status||money(v.amount))+'</td></tr>').join('')+'</tbody></table></div><button class="btn" id="proc-commit">Import '+r.count+' records</button>';
+          $('proc-commit').onclick=async()=>{
+            if(!intakeSheet)return;
+            $('proc-commit').disabled=true;
+            try{const saved=await api('/api/procurement/import',{method:'POST',headers:{'X-Filename':encodeURIComponent(intakeSheet.name)},body:intakeSheet});intakeSheet=null;await integrationsPage();$('proc-results').textContent=saved.count+' records imported successfully.';await refresh()}
+            catch(e){fail(e);$('proc-commit').disabled=false}
+          };
+        }catch(e){$('proc-results').innerHTML='<div class="notice">'+esc(e.message)+'</div>'}finally{$('proc-preview').disabled=false}
+      };
+    }
+  }catch(e){panel.innerHTML='<div class="notice">'+esc(e.message)+'</div>'}
+}
+const intPreviousShow=show;show=function(k){intPreviousShow(k);if(k==='integrations')integrationsPage()};
 setup().catch(fail);
 </script></body></html>
