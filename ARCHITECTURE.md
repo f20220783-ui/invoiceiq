@@ -46,6 +46,7 @@ InvoiceIQ can reduce repetitive extraction and reconciliation while preserving r
 Live public instance: https://invoiceiq.tail8bd6ea.ts.net:10000/. This isolated synthetic-data workspace does not require login and has no live AI or mailbox credentials. The protected workspace can optionally use named login with fixed roles and separate mailbox integration. Only synthetic data should be used. Administrators in a protected workspace can download a consistent SQLite snapshot; the unencrypted file must be stored securely. Restore is an offline operation into a new path. No MFA, SSO, multi-tenancy, production malware screening or real ERP/payment integration is claimed.
 
 ## Technical references
+- [USER_GUIDE.md](USER_GUIDE.md): application operation, financial controls, approvals, reports and email automation.
 - README.md: setup, policies and limitations.
 - API.md: route and request reference.
 - benchmark_v2_results.json: case-level and field-level results.
