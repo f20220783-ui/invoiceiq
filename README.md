@@ -1,6 +1,6 @@
-# InvoiceIQ — AP automation case study
+# InvoiceIQ — Accounts payable automation
 
-**Current live evaluator demo (no login required):** https://invoiceiq.tail8bd6ea.ts.net:10000/
+**Live application (no login required):** https://invoiceiq.tail8bd6ea.ts.net:10000/
 
 The public instance uses an isolated synthetic ledger and rules-first extraction. Upload only non-confidential test PDFs (2 MB maximum). Live Gmail/n8n ingestion, external AI credentials and administrative changes remain in the separate authenticated workspace. Earlier Render deployment notes below are retained as historical context.
 
@@ -9,13 +9,13 @@ The public instance uses an isolated synthetic ledger and rules-first extraction
 internal decision/SLA notifications, manager-approved vendor drafts, and atomic
 CSV/XLSX procurement import. See [EMAIL_AUTOMATION.md](EMAIL_AUTOMATION.md).
 
-An invoice-to-decision prototype for Zamp's PS-1. It stores real PDF inputs and executes actual financial checks against a synthetic procurement registry. No payment is initiated. Not a production financial system.
+An invoice-to-decision prototype for accounts payable automation. It stores real PDF inputs and executes actual financial checks against a synthetic procurement registry. No payment is initiated. Not a production financial system.
 
 ## Start in under a minute
 
 1. Install Python 3.11 or newer. Open a terminal in this directory.
 2. Run `python app.py` and visit **http://127.0.0.1:8765**.
-3. Choose **Process invoice** and upload a PDF or run a prepared example. The default SQLite database persists runs beside the source. To start a fresh rehearsal, use a new database path (`$env:INVOICEIQ_DB='rehearsal.db'` in PowerShell). Windows users can run `powershell -ExecutionPolicy Bypass -File start-local.ps1` to enter an optional API key securely for that session.
+3. Choose **Process invoice** and upload a PDF or run a prepared example. The default SQLite database persists runs beside the source. To start an isolated test, use a new database path (`$env:INVOICEIQ_DB='isolated-test.db'` in PowerShell). Windows users can run `powershell -ExecutionPolicy Bypass -File start-local.ps1` to enter an optional API key securely for that session.
 
 ### Recommended document and AI support
 
@@ -23,7 +23,7 @@ An invoice-to-decision prototype for Zamp's PS-1. It stores real PDF inputs and 
 - Install Tesseract OCR and add it to PATH for scanned PDF extraction. Docker image includes both PyMuPDF and Tesseract. On Windows, if Poppler's `pdftoppm` is on PATH, built-in Windows OCR can also read image-only documents without another Python dependency. This Windows fallback was verified on the supplied scanned fixture. OCR is imperfect; incomplete evidence routes to Review.
 - For optional model-assisted extraction, create a key in [Google AI Studio](https://aistudio.google.com/api-keys) on an eligible free-tier project without enabling paid billing. Set `GEMINI_API_KEY` in your environment; `GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`. Free-tier eligibility, quota and model availability can change. Existing OpenAI integration is still supported when explicitly configured via `OPENAI_API_KEY`; no paid provider is required for the demo. No API key is included. The implementation requires exact source evidence and routes LLM-assisted fields to human confirmation. Never upload sensitive real financial documents into the shared demo; use synthetic fixtures only.
 
-## Test and demo order
+## Tests and sample inputs
 
 `python -m unittest -v test_engine.py` runs isolated policy tests; `python demo.py` regenerates the text-layer fixtures. The image-only fixture is included. `python benchmark.py` executes 36 synthetic benchmark cases, saves detailed results to `benchmark_results.json`, and feeds the Evaluation tab. Benchmark results are specific to the test dataset and offline mode; do not present them as production accuracy or LLM accuracy.
 
@@ -41,7 +41,7 @@ An invoice-to-decision prototype for Zamp's PS-1. It stores real PDF inputs and 
 | Image-only scanned invoice | OCR / Review; no explicit PO reference |
 | Unstructured invoice (AI-assisted) | Review with supported AI fields if API key supplied; otherwise Review with missing fields |
 
-Use a fresh DB for each complete demonstration. Every sample is a real PDF processed by the same worker as an uploaded document. Reviewer confirmation of missing PO references or AI evidence is an explicit recorded action, not a blind override: unresolved controls block approval, and the worker rechecks approval and PO balance inside a transaction before committing. Rejecting an exception requires a reason. Decision JSON and original PDF are available from the run detail.
+Use a fresh DB for each complete test sequence. Every sample is a real PDF processed by the same worker as an uploaded document. Reviewer confirmation of missing PO references or AI evidence is an explicit recorded action, not a blind override: unresolved controls block approval, and the worker rechecks approval and PO balance inside a transaction before committing. Rejecting an exception requires a reason. Decision JSON and original PDF are available from the run detail.
 
 ## Design choices
 
@@ -51,19 +51,18 @@ SQLite stores purchase orders, vendors, source documents, run records and event 
 
 Build a Docker container using `docker build -t invoiceiq .`; run `docker run --rm -p 8765:8765 -v invoiceiq-data:/data invoiceiq`. Visit http://127.0.0.1:8765. A Docker-capable host can deploy the repository using its Dockerfile; configure HTTP port 8765 (or the host's PORT), persistent storage at /data, and optional secret environment variables. `DEMO_PASSWORD` enables the demo's HTTP Basic authentication (username `demo`) and `/health` stays available for health checks. Use HTTPS on the host. This prototype is single-user demo software and does not have individual user-level roles, malware scanning or production email integrations. Do not use real invoices.
 
-### Render deployment via GitHub (recommended)
+### Alternative Render deployment via GitHub
 
 1. Create a private GitHub repository. Upload the **contents** of the InvoiceIQ folder (Dockerfile must be at the repository root), not the ZIP itself. Do not upload database files, logs, keys or .env files.
 2. In Render, create a Web Service and connect your GitHub repository. Choose Docker runtime and a suitable instance plan. Set Health Check Path to `/health`.
 3. Enable `DEMO_PASSWORD` with a unique password. Add `GEMINI_API_KEY` as a secret environment variable only, if available; `GEMINI_MODEL` is optional. Never commit the key. Choose a free-tier project without billing enabled to avoid paid usage. The service still works without an AI key.
-4. Deploy. The Docker image installs general PDF and OCR support. Test the generated HTTPS URL from a different browser or device, including sample upload, history and review decisions. Share the demo password privately with the hiring coordinator if using an access-controlled demo.
-5. Render free instances can sleep and use ephemeral disks; use a persistent disk on a supported paid plan if stable history across restarts is needed. Otherwise explain that demo data resets after restarts. Rehearse the start-up before recording.
+4. Deploy. The Docker image installs general PDF and OCR support. Test the generated HTTPS URL from a different browser or device, including sample upload, history and review decisions. Keep access credentials private in protected deployments.
+5. Render free instances can sleep and use ephemeral disks; use a persistent disk on a supported paid plan if stable history across restarts is needed. Otherwise explain that demo data resets after restarts. Verify start-up and service health before sharing a hosted instance.
 
 ## Verified deployment and remaining work
 
-- [Live InvoiceIQ demo](https://invoiceiq-case-study.onrender.com/) is deployed on Render Free. HTTPS health check, PyMuPDF extraction, Tesseract OCR and Gemini-assisted extraction were observed on the hosted service. The unstructured synthetic invoice yielded 10/10 extracted fields with source excerpts and required human review. The offline benchmark is separate and does not measure actual API calls.
+- [Live InvoiceIQ demo](https://invoiceiq-case-study.onrender.com/) was previously deployed on Render Free. HTTPS health check, PyMuPDF extraction, Tesseract OCR and Gemini-assisted extraction were observed on the hosted service. The unstructured synthetic invoice yielded 10/10 extracted fields with source excerpts and required human review. The offline benchmark is separate and does not measure actual API calls.
 - Improve richer vendor-specific line-item extraction, document parsing, multi-currency policy, access controls and integrations before production use.
-- Rehearse the five-minute demo on a fresh database, record it, and submit the live HTTPS URL with privately shared demo credentials. Free hosting can cold start and loses local data on restart.
 
 ## Intelligence workspace
 
@@ -76,7 +75,7 @@ The monochrome workspace (deep graphite by default, with a persistent light/dark
 - **What-if simulator:** read-only evaluation of selected financial controls; it excludes receipt checks and cannot approve or write to the ledger. The run-detail decision path explains actual recorded control outcomes.
 - **Three-way matching:** dedicated synthetic receipt-controlled PO-5100 for Meridian Equipment, quantity ordered 10 / received 8, INR 1,000 unit price. Checks invoice item, price and cumulative approved quantity inside the financial commitment transaction. The original POs retain their original policy; this is a limited demonstrator, not a full ERP integration. Try receipt-ok, receipt-excess and receipt-price on a fresh ledger.
 - **Anomaly explorer:** recorded exceptions plus informative outlier flags against at least five earlier approved INR invoices from the same vendor, using a median/MAD threshold. Anomalies never override approval controls.
-- **Executive reporting:** PDF snapshot and CSV export from actual persisted runs; presentation mode navigates the walkthrough and requests fullscreen (browser permitting). Reports are snapshots, not accounting statements.
+- **Executive reporting:** PDF snapshot and CSV export from actual persisted runs; Reports are snapshots, not accounting statements.
 - **Testing:** `python -m unittest test_engine test_advanced` runs the original controls plus receipt, cumulative quantity, impact, simulation and historical anomaly tests. The prior offline benchmark is unchanged and does not include the new receipt cases.
 
 ## Workflow and access control extension
@@ -88,7 +87,7 @@ The hosted worker now applies an additional approval policy after financial vali
 - Corrections: authorized analyst can correct header extraction fields on a review invoice. Original source PDF and parsed line items remain immutable; a new run preserves the prior version, records before/after and revalidates. An approver must verify changes against the source.
 - Procurement: authorized admin can create/update synthetic vendors and INR POs. Existing PO vendor/currency cannot change; authorized amount cannot fall below committed amount. Vendor name cannot be changed once invoice history exists. No deletion or real ERP integration.
 - Audit: workflow events and before/after versions are append-only through supported application routes; original pipeline evidence remains in Audit history. No claim of tamper-proof storage.
-- Test suite: `python -m unittest test_engine test_advanced test_workflow` runs the original financial tests, receipt/analytics tests and staged approval, role gating, correction, registry and readiness tests. Existing offline benchmark uses the original decision-only pipeline, not the revised hosted approval workflow. For the maintenance instalment 1 demo, sign off as analyst then manager before testing the second instalment; switch back to analyst to process invoices.
+- Test suite: `python -m unittest test_engine test_advanced test_workflow` runs the original financial tests, receipt/analytics tests and staged approval, role gating, correction, registry and readiness tests. Existing offline benchmark uses the original decision-only pipeline, not the revised hosted approval workflow. For the maintenance instalment 1 test, sign off as analyst then manager before testing the second instalment; switch back to analyst to process invoices.
 
 ## Critical invoice controls
 
@@ -106,8 +105,8 @@ The hosted worker now applies an additional approval policy after financial vali
 - Admin Financial Policy includes an HTTPS download of a consistent SQLite database snapshot (source PDFs, audit history, procurement and policy records). Export is audited and capped at 100 MB; snapshots are not encrypted and must be stored securely. restore_backup.py verifies a trusted snapshot and writes to a new path, never overwriting existing data. Run the restore offline and set INVOICEIQ_DB to the recovered path before starting the app. This is portable manual backup/recovery, not continuously durable storage. Render Free's temporary filesystem may lose records on restart; permanent persistence requires a durable volume or a separately configured durable datastore. No paid plan or new infrastructure has been enabled.
 - Test: python -m unittest test_engine test_advanced test_workflow test_controls test_ops.
 
-## Phase 3–4: evaluation, reliability and submission
+## Evaluation and reliability
 - Evaluation shows a reproducible current-policy benchmark of 42 synthetic decisions, 420 exact labelled field slots, approval confusion matrix, per-case results, measured local latency and a separate 12-invoice batch comparison. AI is disabled; these are offline synthetic results only. Re-run with python benchmark_v2.py.
 - Operational monitor shows current process uptime, recent runs and errors, AI attempt outcomes and median processing time. It is not a historical uptime/SLA monitoring system.
 - Full local suite: python -m unittest test_engine test_advanced test_workflow test_controls test_ops test_http
-- See CASE_STUDY.md for architecture, evidence and limitations; API.md for route reference; DEMO_SCRIPT.md for the five-minute live walkthrough.
+- See [ARCHITECTURE.md](ARCHITECTURE.md) for architecture, evidence and limitations; [API.md](API.md) for the route reference.
