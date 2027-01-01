@@ -1,5 +1,10 @@
 # InvoiceIQ — AP automation case study
 
+**Current live evaluator demo (no login required):** https://invoiceiq.tail8bd6ea.ts.net:10000/
+
+The public instance uses an isolated synthetic ledger and rules-first extraction. Upload only non-confidential test PDFs (2 MB maximum). Live Gmail/n8n ingestion, external AI credentials and administrative changes remain in the separate authenticated workspace. Earlier Render deployment notes below are retained as historical context.
+
+
 **Automation inbox:** email PDF intake, token-scoped n8n attachment endpoint,
 internal decision/SLA notifications, manager-approved vendor drafts, and atomic
 CSV/XLSX procurement import. See [EMAIL_AUTOMATION.md](EMAIL_AUTOMATION.md).
