@@ -76,7 +76,7 @@ python src/benchmark_v2.py
 
 The benchmark uses a small constructed synthetic dataset with AI disabled. These figures are measured offline, not production accuracy, hosted latency or realized financial savings. OCR results vary by installation.
 
-[Extended benchmark results](results/benchmark_v2_results.json) · [Original benchmark results](results/benchmark_results.json) · [Evaluation methodology](docs/ARCHITECTURE.md#evaluation-and-reproducibility) · [Sample invoices](samples/) · [Fixture notes](docs/SAMPLES.md)
+[Extended benchmark results](results/benchmark_v2_results.json) · [Original benchmark results](results/benchmark_results.json) · [Evaluation methodology](docs/ARCHITECTURE.md#evaluation-and-reproducibility) · [Sample invoices](samples/)
 
 ## Documentation
 
